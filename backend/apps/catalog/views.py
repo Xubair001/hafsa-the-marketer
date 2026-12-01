@@ -1,0 +1,45 @@
+"""Thin public catalog endpoints. Queries live in selectors."""
+
+from django.http import Http404
+from drf_spectacular.utils import extend_schema
+from rest_framework import generics
+from rest_framework.permissions import AllowAny
+from rest_framework.request import Request
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.core.pagination import StandardPagination
+
+from . import selectors
+from .filters import ProductFilter
+from .serializers import CategoryNodeSerializer, ProductDetailSerializer, ProductListSerializer
+
+
+class ProductListView(generics.ListAPIView):
+    permission_classes = [AllowAny]
+    serializer_class = ProductListSerializer
+    pagination_class = StandardPagination
+    filterset_class = ProductFilter
+
+    def get_queryset(self):
+        return selectors.list_active_products()
+
+
+class ProductDetailView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: ProductDetailSerializer})
+    def get(self, request: Request, slug: str) -> Response:
+        product = selectors.get_active_product_by_slug(slug=slug)
+        if product is None:
+            raise Http404
+        return Response(ProductDetailSerializer(product, context={"request": request}).data)
+
+
+class CategoryTreeView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: CategoryNodeSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        tree = selectors.get_category_tree()
+        return Response(CategoryNodeSerializer(tree, many=True, context={"request": request}).data)

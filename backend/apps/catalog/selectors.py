@@ -1,0 +1,62 @@
+"""Read queries for the catalog. Public storefront only sees active products."""
+
+from dataclasses import dataclass, field
+
+from django.db.models import Min, Prefetch, Q, QuerySet
+
+from .enums import ProductStatus
+from .models import Category, Product, ProductImage, ProductVariant
+
+
+@dataclass
+class CategoryNode:
+    category: Category
+    children: list["CategoryNode"] = field(default_factory=list)
+
+
+def list_active_products() -> QuerySet[Product]:
+    """Active products with their starting price, ready for list pages."""
+    active_variants = ProductVariant.objects.filter(is_active=True)
+    return (
+        Product.objects.filter(status=ProductStatus.ACTIVE, category__is_active=True)
+        .select_related("category")
+        .prefetch_related(
+            Prefetch("images", queryset=ProductImage.objects.order_by("position", "id")),
+            Prefetch("variants", queryset=active_variants, to_attr="active_variants"),
+        )
+        .annotate(
+            starting_price_minor=Min("variants__price_minor", filter=Q(variants__is_active=True))
+        )
+        # Aggregation drops Meta.ordering, so set a stable order for consistent pagination.
+        .order_by("-created_at", "-id")
+    )
+
+
+def get_active_product_by_slug(*, slug: str) -> Product | None:
+    return list_active_products().filter(slug=slug).first()
+
+
+def get_category_tree() -> list[CategoryNode]:
+    """Active categories as a nested tree, built from one query."""
+    categories = list(Category.objects.filter(is_active=True))
+    nodes = {category.pk: CategoryNode(category) for category in categories}
+    roots: list[CategoryNode] = []
+    for category in categories:
+        node = nodes[category.pk]
+        parent_node = nodes.get(category.parent_id)
+        (parent_node.children if parent_node else roots).append(node)
+    return roots
+
+
+def get_category_with_descendant_ids(*, slug: str) -> list[int]:
+    """Id of the category with this slug plus every category beneath it (empty if unknown)."""
+    nodes = {category.pk: category for category in Category.objects.filter(is_active=True)}
+    start = next((c for c in nodes.values() if c.slug == slug), None)
+    if start is None:
+        return []
+    found = [start.pk]
+    frontier = [start.pk]
+    while frontier:
+        frontier = [c.pk for c in nodes.values() if c.parent_id in frontier]
+        found.extend(frontier)
+    return found
