@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.sqlite3
+# Node
+node_modules/
+.next/
+out/
+# Env and secrets
+.env
+.env.*
+!.env.example
+# Uploads and build output
+backend/media/
+backend/staticfiles/
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.log
