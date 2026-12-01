@@ -1,0 +1,29 @@
+import { defineConfig, devices } from "@playwright/test";
+
+/**
+ * End-to-end tests run against the real site and API.
+ * Start both first: Django on :8010 and Next.js on :3010 (see README / CONVENTIONS).
+ */
+export default defineConfig({
+  testDir: "./e2e",
+  fullyParallel: false,
+  workers: 1,
+  retries: 0,
+  reporter: [["list"]],
+  use: {
+    baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3010",
+    trace: "retain-on-failure",
+    screenshot: "only-on-failure",
+  },
+  projects: [
+    {
+      name: "desktop",
+      // Uses the Chrome installed on the machine, so no browser download is needed.
+      use: { ...devices["Desktop Chrome"], channel: "chrome" },
+    },
+    {
+      name: "phone",
+      use: { ...devices["Pixel 7"], channel: "chrome" },
+    },
+  ],
+});

@@ -1,0 +1,30 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useState } from "react";
+
+import { Button } from "@/components/ui/Button";
+
+import { logout } from "../api/auth-requests";
+
+export function LogoutButton() {
+  const router = useRouter();
+  const [isPending, setIsPending] = useState(false);
+
+  async function handleClick() {
+    setIsPending(true);
+    try {
+      await logout();
+      router.push("/");
+      router.refresh();
+    } finally {
+      setIsPending(false);
+    }
+  }
+
+  return (
+    <Button variant="outline" onClick={handleClick} disabled={isPending}>
+      {isPending ? "Signing out..." : "Sign out"}
+    </Button>
+  );
+}
