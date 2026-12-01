@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens for Hafsa - The Marketer: warm cream, quiet, photo-led.
+ * Defined once here; components use the generated utilities (bg-surface, text-ink, ...).
+ */
+@theme {
+  --color-canvas: #faf6ee;
+  --color-surface: #f3ecdd;
+  --color-line: #e6dcc8;
+  --color-ink: #2b2622;
+  --color-muted: #6f6458; /* AA contrast on canvas and surface */
+  --color-accent: #a9814f; /* decorative: rules, icons, hover underline */
+  --color-accent-strong: #84612f; /* accent used for text and links (AA) */
+  --color-success: #4f7a52;
+  --color-danger: #a4473b;
+
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  --radius-card: 0.25rem;
+  --shadow-lift: 0 8px 24px -12px rgb(43 38 34 / 0.25);
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-strong);
+    outline-offset: 3px;
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-canvas);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

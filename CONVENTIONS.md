@@ -50,7 +50,6 @@ frontend/src/
   features/<x>/   components/, hooks/, api/, types.ts, utils.ts  (one folder per feature)
   components/ui/  Shared, presentational building blocks.
   lib/            API client, formatting, constants, config.
-  styles/         Design tokens (cream theme).
 ```
 
 - Server Components by default; add `"use client"` only where interaction needs it.
@@ -99,8 +98,10 @@ ground, `helpers`, `manager`).
 - TypeScript `strict` mode; no `any` (use `unknown` and narrow).
 - Accessibility: semantic HTML, labelled controls, keyboard support, AA contrast.
 - Images through `next/image`; fonts through `next/font`; no layout shift.
-- Styling via Tailwind with design tokens defined once (cream palette in `styles/tokens`); no magic hex values
-  scattered in components.
+- Styling via Tailwind v4. Design tokens (the cream palette, fonts, radii) are defined once in the `@theme` block of
+  `src/app/globals.css`; components use the generated utilities (`bg-surface`, `text-ink`) and never raw hex values.
+- Public catalog data is fetched with `use cache` + `cacheLife` + `cacheTag`; per-user data streams behind `<Suspense>`.
+- Tailwind runs through `@tailwindcss/postcss` (the experimental Turbopack loader breaks `next/font`).
 - Forms validate on both client and server; the server is the source of truth.
 - Lint with ESLint, format with Prettier; `pnpm lint` and `pnpm build` must pass.
 
