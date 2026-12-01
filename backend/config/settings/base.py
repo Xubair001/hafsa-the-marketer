@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "apps.core",
     "apps.accounts",
     "apps.catalog",
+    "apps.inventory",
 ]
 
 MIDDLEWARE = [
@@ -127,6 +128,12 @@ CELERY_RESULT_BACKEND = CELERY_BROKER_URL
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_TIME_LIMIT = 300
 CELERY_TIMEZONE = TIME_ZONE
+CELERY_BEAT_SCHEDULE = {
+    "release-expired-stock-reservations": {
+        "task": "apps.inventory.tasks.release_expired_reservations",
+        "schedule": 60.0,
+    },
+}
 
 LOGGING = {
     "version": 1,
