@@ -12,6 +12,7 @@ REST_FRAMEWORK = {
         "user": "100000/min",
         "auth": "100000/min",
         "checkout": "100000/min",
+        "contact": "100000/min",
     },
 }
 

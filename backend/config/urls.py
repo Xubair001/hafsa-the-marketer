@@ -12,6 +12,7 @@ admin_api_patterns = [
     path("", include("apps.catalog.admin_api.urls")),
     path("", include("apps.inventory.admin_api.urls")),
     path("", include("apps.orders.admin_api.urls")),
+    path("", include("apps.content.admin_api.urls")),
 ]
 
 api_v1_patterns = [
@@ -20,6 +21,8 @@ api_v1_patterns = [
     path("auth/", include("apps.accounts.urls")),
     path("cart/", include("apps.cart.urls")),
     path("orders/", include("apps.orders.urls")),
+    path("", include("apps.content.urls")),
+    path("wishlist/", include("apps.wishlist.urls")),
     path("", include("apps.catalog.urls")),
 ]
 

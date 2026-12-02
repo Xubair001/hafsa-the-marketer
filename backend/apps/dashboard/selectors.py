@@ -6,6 +6,7 @@ from django.db.models import Count, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from apps.content import selectors as content_selectors
 from apps.inventory import selectors as inventory_selectors
 from apps.orders.enums import OrderStatus
 from apps.orders.models import Order, OrderItem
@@ -81,6 +82,7 @@ def get_dashboard_summary() -> dict:
             "revenue_minor": totals["revenue_minor"] or 0,
         },
         "pending_orders": Order.objects.filter(status=OrderStatus.PENDING).count(),
+        "open_messages": content_selectors.count_open_messages(),
         "low_stock": _low_stock(),
         "sales_last_7_days": _sales_by_day(
             since_date=today - timedelta(days=SALES_WINDOW_DAYS - 1)

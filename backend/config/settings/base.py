@@ -17,6 +17,8 @@ SITE_NAME = env("SITE_NAME", default="Hafsa - The Marketer")
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3010")
 # Lets the API tell the website to refresh cached pages. Disabled while the secret is empty.
 REVALIDATE_SECRET = env("REVALIDATE_SECRET", default="")
+# Where copies of contact-form messages are emailed. Leave empty to only store them.
+STORE_CONTACT_EMAIL = env("STORE_CONTACT_EMAIL", default="")
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -38,6 +40,8 @@ INSTALLED_APPS = [
     "apps.cart",
     "apps.orders",
     "apps.dashboard",
+    "apps.content",
+    "apps.wishlist",
 ]
 
 MIDDLEWARE = [
@@ -119,6 +123,8 @@ REST_FRAMEWORK = {
         "auth": "20/min",
         # Placing orders and listing them: generous for real shoppers, firm against abuse.
         "checkout": "30/min",
+        # The public contact form: a few messages a minute is plenty for a real person.
+        "contact": "5/min",
     },
     # How many reverse proxies sit in front of Django (for example Cloudflare + a load balancer).
     # Needed so rate limits see each customer's real address instead of the proxy's.

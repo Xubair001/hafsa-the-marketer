@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.cart import services as cart_services
+from apps.wishlist import services as wishlist_services
 
 from . import selectors, services
 from .serializers import (
@@ -23,11 +24,12 @@ from .serializers import (
 
 
 def sign_in(request: Request, user) -> None:
-    """Start a session for the user and carry over the bag they filled in as a guest."""
+    """Start a session for the user and carry over the bag and wishlist they built as a guest."""
     guest_session_key = request.session.session_key
     login(request, user)
     if guest_session_key:
         cart_services.merge_guest_cart_into_user_cart(session_key=guest_session_key, user=user)
+        wishlist_services.merge_guest_into_user(session_key=guest_session_key, user=user)
 
 
 class CsrfTokenView(APIView):

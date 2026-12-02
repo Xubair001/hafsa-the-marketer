@@ -56,6 +56,10 @@ def get_product_slug_for_variant(*, variant_id: int) -> str | None:
     )
 
 
+def get_active_product_by_public_id(*, public_id) -> Product | None:
+    return list_active_products().filter(public_id=public_id).first()
+
+
 def get_category_tree() -> list[CategoryNode]:
     """Active categories as a nested tree, built from one query."""
     categories = list(Category.objects.filter(is_active=True))
