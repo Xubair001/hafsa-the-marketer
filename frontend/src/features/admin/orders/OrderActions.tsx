@@ -64,7 +64,7 @@ export function OrderActions({ order }: OrderActionsProps) {
                 : "Mark this order as returned? The items go back on the shelf."}
             </p>
             <div className="flex gap-3">
-              <Button disabled={isBusy} onClick={() => changeStatus(pendingStatus, "")}>Yes, continue</Button>
+              <Button variant="danger" isLoading={isBusy} onClick={() => changeStatus(pendingStatus, "")}>Yes, continue</Button>
               <Button variant="outline" disabled={isBusy} onClick={() => setPendingStatus(undefined)}>Keep order</Button>
             </div>
           </div>
@@ -72,7 +72,7 @@ export function OrderActions({ order }: OrderActionsProps) {
           <div className="flex flex-wrap gap-3">
             {order.allowed_next_statuses.map((next) =>
               DESTRUCTIVE.has(next.value) ? (
-                <Button key={next.value} variant="outline" disabled={isBusy} onClick={() => setPendingStatus(next.value)}>
+                <Button key={next.value} variant="danger" disabled={isBusy} onClick={() => setPendingStatus(next.value)}>
                   {next.value === "cancelled" ? "Cancel order" : "Mark as returned"}
                 </Button>
               ) : (
@@ -87,7 +87,7 @@ export function OrderActions({ order }: OrderActionsProps) {
 
       <form onSubmit={handleNote} className="space-y-3" aria-label="Add a note">
         <TextField label="Add a note to the timeline" name="note" maxLength={255} placeholder="e.g. Customer asked for evening delivery" />
-        <Button type="submit" variant="outline" disabled={isBusy}>Save note</Button>
+        <Button type="submit" variant="outline" isLoading={isBusy}>Save note</Button>
       </form>
     </div>
   );

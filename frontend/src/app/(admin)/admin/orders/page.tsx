@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
+import { tabClasses } from "@/components/admin/tabs";
 import { Pagination } from "@/components/admin/Pagination";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getAdminOrders } from "@/features/admin/api/admin-server";
 import { formatDateTime } from "@/features/admin/lib/format";
@@ -33,8 +35,6 @@ async function OrdersTable({ searchParams }: Pick<PageProps<"/admin/orders">, "s
   const page = Math.max(Number(first(raw.page)) || 1, 1);
   const orders = await getAdminOrders({ status, q: search, page });
 
-  const tabClasses = (active: boolean) =>
-    `whitespace-nowrap px-4 py-2 text-sm border ${active ? "border-ink bg-ink text-canvas" : "border-line hover:border-ink"}`;
 
   return (
     <>
@@ -61,7 +61,7 @@ async function OrdersTable({ searchParams }: Pick<PageProps<"/admin/orders">, "s
             placeholder="Order no., name, phone, email"
             className="w-64 border border-line bg-canvas px-3 py-2 text-sm outline-none focus:border-ink"
           />
-          <button type="submit" className="border border-ink px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-ink hover:text-canvas">Search</button>
+          <Button type="submit" variant="outline" size="sm">Search</Button>
         </form>
       </div>
 

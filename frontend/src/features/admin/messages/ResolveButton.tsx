@@ -26,7 +26,7 @@ export function ResolveButton({ messageId, isResolved }: { messageId: number; is
 
   return (
     <div>
-      <Button variant={isResolved ? "outline" : "primary"} disabled={isBusy} onClick={handleClick}>
+      <Button variant={isResolved ? "outline" : "primary"} size="sm" isLoading={isBusy} onClick={handleClick}>
         {isResolved ? "Reopen" : "Mark as handled"}
       </Button>
       {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}

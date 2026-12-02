@@ -82,7 +82,7 @@ export function CategoryForm({ categories, category }: CategoryFormProps) {
         <input type="checkbox" name="is_active" defaultChecked={category?.is_active ?? true} className="h-4 w-4 accent-ink" />
         Visible in the shop
       </label>
-      <Button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : category ? "Save changes" : "Add category"}</Button>
+      <Button type="submit" isLoading={isSaving}>{isSaving ? "Saving..." : category ? "Save changes" : "Add category"}</Button>
     </form>
   );
 }

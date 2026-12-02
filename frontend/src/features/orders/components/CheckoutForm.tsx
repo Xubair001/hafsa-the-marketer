@@ -189,7 +189,7 @@ export function CheckoutForm({ prefill, canSaveAddress = false }: { prefill: Che
           <span>Total</span>
           <span>{formatPrice(cart.subtotal_minor, cart.currency)}</span>
         </p>
-        <Button type="submit" className="mt-6 w-full" disabled={isSubmitting || cart.has_unavailable_lines}>
+        <Button type="submit" size="lg" fullWidth className="mt-6" isLoading={isSubmitting} disabled={cart.has_unavailable_lines}>
           {isSubmitting ? "Placing order..." : "Place order"}
         </Button>
         {cart.has_unavailable_lines && (

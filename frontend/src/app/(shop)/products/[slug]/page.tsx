@@ -8,6 +8,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { POLICY } from "@/features/content/store-policy";
 import { getProduct } from "@/features/catalog/api/get-product";
 import { ProductGallery } from "@/features/catalog/components/ProductGallery";
+import { RelatedProducts } from "@/features/catalog/components/RelatedProducts";
 import { PurchasePanel } from "@/features/catalog/components/PurchasePanel";
 import type { ProductDetail } from "@/features/catalog/types";
 
@@ -78,6 +79,10 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
           </div>
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <RelatedProducts categorySlug={product.category.slug} excludeCode={product.code} />
+      </Suspense>
     </>
   );
 }

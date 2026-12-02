@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { ButtonLink } from "@/components/ui/Button";
+import { ButtonLink, IconButton, TextButton } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ApiRequestError } from "@/lib/api-browser";
 import { formatPrice } from "@/lib/format-price";
@@ -125,7 +125,6 @@ type CartLineRowProps = {
 
 function CartLineRow({ line, currency, isBusy, onQuantityChange, onRemove }: CartLineRowProps) {
   const maxQuantity = Math.min(line.available_quantity, 10);
-  const stepperClasses = "flex h-9 w-9 items-center justify-center border border-line text-lg transition-colors hover:border-ink disabled:opacity-40";
 
   return (
     <li className="flex gap-4 py-6" aria-busy={isBusy}>
@@ -152,34 +151,31 @@ function CartLineRow({ line, currency, isBusy, onQuantityChange, onRemove }: Car
 
         <div className="mt-4 flex items-center justify-between">
           <div className="flex items-center gap-3" role="group" aria-label={`Quantity for ${line.product_name}`}>
-            <button
-              type="button"
-              className={stepperClasses}
+            <IconButton
+              appearance="outline"
+              size="sm"
+              round={false}
               disabled={isBusy || line.quantity <= 1}
               onClick={() => onQuantityChange(line.quantity - 1)}
               aria-label="Decrease quantity"
             >
-              &minus;
-            </button>
+              <span aria-hidden className="text-lg leading-none">&minus;</span>
+            </IconButton>
             <span className="w-6 text-center text-sm" aria-live="polite">{line.quantity}</span>
-            <button
-              type="button"
-              className={stepperClasses}
+            <IconButton
+              appearance="outline"
+              size="sm"
+              round={false}
               disabled={isBusy || line.quantity >= maxQuantity}
               onClick={() => onQuantityChange(line.quantity + 1)}
               aria-label="Increase quantity"
             >
-              +
-            </button>
+              <span aria-hidden className="text-lg leading-none">+</span>
+            </IconButton>
           </div>
-          <button
-            type="button"
-            onClick={onRemove}
-            disabled={isBusy}
-            className="text-xs uppercase tracking-[0.18em] text-muted underline-offset-4 hover:text-ink hover:underline"
-          >
+          <TextButton onClick={onRemove} disabled={isBusy}>
             Remove
-          </button>
+          </TextButton>
         </div>
       </div>
     </li>

@@ -52,6 +52,9 @@ export function parseListingState(raw: RawSearchParams): ListingState {
   };
 }
 
+/** Pieces per batch in shop lists: small enough to load fast, large enough to fill a screen. */
+export const LISTING_PAGE_SIZE = 12;
+
 export function toApiQuery(state: ListingState, category?: string): ProductQuery {
   return {
     category,
@@ -62,6 +65,7 @@ export function toApiQuery(state: ListingState, category?: string): ProductQuery
     in_stock: state.inStock || undefined,
     featured: state.featured || undefined,
     ordering: state.sort,
+    page_size: LISTING_PAGE_SIZE,
     page: state.page > 1 ? state.page : undefined,
   };
 }

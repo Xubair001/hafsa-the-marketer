@@ -90,14 +90,23 @@ test.describe("filtering and sorting", () => {
     await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
   });
 
-  test("filters survive paging", async ({ page }) => {
+  test("scrolling to the end loads the next pieces, in the same sort order", async ({ page }) => {
     await page.goto("/collections/all?ordering=price");
+    const cards = page.getByRole("list").locator("li").filter({ has: page.getByRole("link") });
+    const before = await page.locator("main ul li a[href^='/products/']").count();
 
-    await page.getByRole("link", { name: "Next" }).click();
+    await page.locator("footer").scrollIntoViewIfNeeded();
+    await expect.poll(() => page.locator("main ul li a[href^='/products/']").count()).toBeGreaterThan(before);
+    await expect(cards.first()).toBeVisible();
+  });
 
-    await expect(page).toHaveURL(/ordering=price/);
-    await expect(page).toHaveURL(/page=2/);
-    await expect(page.getByText("Page 2")).toBeVisible();
+  test("a Show more link works as a plain link to the next page", async ({ browser }) => {
+    const context = await browser.newContext({ javaScriptEnabled: false });
+    const plain = await context.newPage();
+    await plain.goto("/collections/all?ordering=price");
+    const next = plain.getByRole("link", { name: "Show more pieces" });
+    await expect(next).toHaveAttribute("href", /ordering=price.*page=2|page=2.*ordering=price/);
+    await context.close();
   });
 
   test("a nonsense or hostile address is handled calmly", async ({ page }) => {

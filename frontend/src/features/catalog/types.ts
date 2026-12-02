@@ -21,6 +21,7 @@ export type ProductListItem = {
   starting_price_minor: number | null;
   compare_at_price_minor: number | null;
   sizes: string[];
+  updated_at: string;
 };
 
 export type Paginated<T> = {

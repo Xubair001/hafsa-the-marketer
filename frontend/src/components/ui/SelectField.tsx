@@ -19,7 +19,7 @@ export function SelectField({ label, error, options, placeholder, className = ""
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-full border bg-canvas px-4 py-3 text-base outline-none focus:border-ink ${error ? "border-danger" : "border-line"} ${className}`}
+        className={`w-full border bg-canvas px-4 py-3 text-base outline-none hover:border-muted focus:border-ink focus:ring-3 focus:ring-accent/20 ${error ? "border-danger" : "border-line"} ${className}`}
         {...selectProps}
       >
         {placeholder && <option value="">{placeholder}</option>}

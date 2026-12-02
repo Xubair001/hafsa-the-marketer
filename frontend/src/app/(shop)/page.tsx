@@ -6,7 +6,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getCategoryTree } from "@/features/catalog/api/get-category-tree";
 import { getProducts } from "@/features/catalog/api/get-products";
 import { CategoryTiles } from "@/features/catalog/components/CategoryTiles";
-import { ProductGrid } from "@/features/catalog/components/ProductGrid";
+import { ProductRail } from "@/features/catalog/components/ProductRail";
 import { ProductGridSkeleton } from "@/features/catalog/components/ProductGridSkeleton";
 
 export default function HomePage() {
@@ -27,7 +27,7 @@ export default function HomePage() {
             eyebrow="Just arrived"
             action={{ href: "/collections/all?ordering=-newest", label: "View all" }}
           />
-          <Suspense fallback={<ProductGridSkeleton />}>
+          <Suspense fallback={<ProductGridSkeleton count={4} />}>
             <NewIn />
           </Suspense>
         </section>
@@ -57,8 +57,8 @@ function Hero() {
           Unstitched, pret and luxury pret, crafted with care and delivered to your door.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-4">
-          <ButtonLink href="/collections/all?ordering=-newest">Shop new in</ButtonLink>
-          <ButtonLink href="/collections/all" variant="outline">
+          <ButtonLink href="/collections/all?ordering=-newest" size="lg">Shop new in</ButtonLink>
+          <ButtonLink href="/collections/all" variant="outline" size="lg">
             Browse all
           </ButtonLink>
         </div>
@@ -73,11 +73,11 @@ async function Categories() {
 }
 
 async function NewIn() {
-  const { results } = await getProducts({ ordering: "-newest", page_size: 8 });
-  return <ProductGrid products={results} priorityCount={4} />;
+  const { results } = await getProducts({ ordering: "-newest", page_size: 10 });
+  return <ProductRail label="New in" products={results} priorityCount={4} />;
 }
 
 async function Trendsetters() {
-  const { results } = await getProducts({ featured: true, page_size: 4 });
-  return <ProductGrid products={results} />;
+  const { results } = await getProducts({ featured: true, page_size: 10 });
+  return <ProductRail label="Trendsetters" products={results} />;
 }

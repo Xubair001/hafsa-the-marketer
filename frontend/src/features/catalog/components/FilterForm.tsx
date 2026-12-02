@@ -1,6 +1,4 @@
-import Link from "next/link";
-
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 
 import { clearFilters, listingHref, type ListingState } from "../lib/listing-state";
 import type { FilterFacets } from "../types";
@@ -70,9 +68,9 @@ export function FilterForm({ basePath, state, facets }: FilterFormProps) {
 
       <div className="flex items-center gap-4">
         <Button type="submit" className="flex-1">Apply</Button>
-        <Link href={listingHref(basePath, clearFilters(state))} className="text-xs uppercase tracking-[0.15em] text-muted hover:text-ink">
+        <ButtonLink href={listingHref(basePath, clearFilters(state))} variant="ghost" size="sm">
           Clear
-        </Link>
+        </ButtonLink>
       </div>
     </form>
   );

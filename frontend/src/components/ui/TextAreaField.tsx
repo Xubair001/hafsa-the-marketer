@@ -16,7 +16,7 @@ export function TextAreaField({ label, error, hint, className = "", ...props }: 
         rows={4}
         aria-invalid={error ? true : undefined}
         aria-describedby={message ? `${id}-message` : undefined}
-        className={`w-full border bg-canvas px-4 py-3 text-base outline-none focus:border-ink ${error ? "border-danger" : "border-line"} ${className}`}
+        className={`w-full border bg-canvas px-4 py-3 text-base outline-none hover:border-muted focus:border-ink focus:ring-3 focus:ring-accent/20 ${error ? "border-danger" : "border-line"} ${className}`}
         {...props}
       />
       {message && <p id={`${id}-message`} role={error ? "alert" : undefined} className={`text-sm ${error ? "text-danger" : "text-muted"}`}>{message}</p>}

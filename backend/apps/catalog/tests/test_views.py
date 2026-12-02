@@ -38,6 +38,7 @@ def test_product_list_returns_cards_with_price_and_images(api_client, settings, 
     assert card["compare_at_price_minor"] == 1_200_000
     assert card["sizes"] == ["S", "M"]
     assert card["cover_image"].startswith("http")
+    assert card["updated_at"]  # the sitemap tells search engines when a product last changed
     assert card["hover_image"] != card["cover_image"]
 
 

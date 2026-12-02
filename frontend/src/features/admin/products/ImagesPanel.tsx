@@ -58,8 +58,6 @@ export function ImagesPanel({ product }: { product: AdminProductDetail }) {
     void run(() => reorderImages(product.id, ids));
   }
 
-  const buttonClasses = "border border-line px-3 py-1.5 text-xs uppercase tracking-[0.12em] hover:border-ink disabled:opacity-40";
-
   return (
     <div className="space-y-6">
       {error && <p role="alert" className="border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">{error}</p>}
@@ -70,7 +68,7 @@ export function ImagesPanel({ product }: { product: AdminProductDetail }) {
           <input id="photo-files" ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp" multiple className="block text-sm file:mr-4 file:border file:border-ink file:bg-canvas file:px-4 file:py-2 file:text-xs file:uppercase file:tracking-[0.15em]" />
           <p className="text-sm text-muted">JPEG, PNG or WebP, at least 400 px on the short side, up to 10 MB each.</p>
         </div>
-        <Button type="submit" disabled={isBusy}>{progress ?? "Upload"}</Button>
+        <Button type="submit" isLoading={isBusy}>{progress ?? "Upload"}</Button>
       </form>
 
       {product.images.length === 0 ? (
@@ -95,9 +93,9 @@ export function ImagesPanel({ product }: { product: AdminProductDetail }) {
                 className="mb-3 w-full border border-line bg-canvas px-3 py-2 text-sm outline-none focus:border-ink"
               />
               <div className="flex flex-wrap gap-2">
-                <button type="button" className={buttonClasses} disabled={isBusy || index === 0} onClick={() => move(image, -1)} aria-label={`Move photo ${index + 1} earlier`}>&larr; Earlier</button>
-                <button type="button" className={buttonClasses} disabled={isBusy || index === product.images.length - 1} onClick={() => move(image, 1)} aria-label={`Move photo ${index + 1} later`}>Later &rarr;</button>
-                <button type="button" className={`${buttonClasses} text-danger`} disabled={isBusy} onClick={() => run(() => deleteImage(image.id))} aria-label={`Remove photo ${index + 1}`}>Remove</button>
+                <Button size="sm" variant="outline" disabled={isBusy || index === 0} onClick={() => move(image, -1)} aria-label={`Move photo ${index + 1} earlier`}>&larr; Earlier</Button>
+                <Button size="sm" variant="outline" disabled={isBusy || index === product.images.length - 1} onClick={() => move(image, 1)} aria-label={`Move photo ${index + 1} later`}>Later &rarr;</Button>
+                <Button size="sm" variant="danger" disabled={isBusy} onClick={() => run(() => deleteImage(image.id))} aria-label={`Remove photo ${index + 1}`}>Remove</Button>
               </div>
             </li>
           ))}

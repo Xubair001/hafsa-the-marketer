@@ -77,6 +77,7 @@ class ProductListSerializer(serializers.ModelSerializer):
             "starting_price_minor",
             "compare_at_price_minor",
             "sizes",
+            "updated_at",
         )
         read_only_fields = fields
 

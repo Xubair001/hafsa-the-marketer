@@ -115,7 +115,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         Show in &ldquo;Trendsetters&rdquo; on the home page
       </label>
 
-      <Button type="submit" disabled={isSaving}>{isSaving ? "Saving..." : isEditing ? "Save changes" : "Create product"}</Button>
+      <Button type="submit" isLoading={isSaving}>{isSaving ? "Saving..." : isEditing ? "Save changes" : "Create product"}</Button>
     </form>
   );
 }

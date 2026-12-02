@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 
+import { IconButton } from "@/components/ui/Button";
 import { HeartIcon } from "@/components/ui/icons";
 
 import { toggleWishlist, useWishlist } from "../wishlist-store";
@@ -36,9 +37,14 @@ export function WishlistButton({ productId, productName, variant = "card" }: Wis
           type="button"
           onClick={handleClick}
           aria-pressed={isSaved}
-          className="flex items-center gap-2 text-xs uppercase tracking-[0.18em] transition-colors hover:text-accent-strong"
+          className="group flex items-center gap-2.5 text-xs font-medium uppercase tracking-[0.18em] transition-colors duration-200 hover:text-accent-strong"
         >
-          <HeartIcon width={18} height={18} fill={isSaved ? "currentColor" : "none"} />
+          <HeartIcon
+            width={18}
+            height={18}
+            fill={isSaved ? "currentColor" : "none"}
+            className="transition-transform duration-200 group-hover:scale-110 group-active:scale-90"
+          />
           {isSaved ? "Saved to wishlist" : "Save to wishlist"}
         </button>
         {error && <p role="alert" className="mt-2 text-sm text-danger">{error}</p>}
@@ -47,15 +53,15 @@ export function WishlistButton({ productId, productName, variant = "card" }: Wis
   }
 
   return (
-    <button
-      type="button"
+    <IconButton
+      appearance="overlay"
+      size="md"
       onClick={handleClick}
       aria-pressed={isSaved}
       aria-label={label}
       title={label}
-      className="flex h-9 w-9 items-center justify-center rounded-full bg-canvas/90 text-ink shadow-sm transition-colors hover:bg-canvas hover:text-accent-strong"
     >
       <HeartIcon width={18} height={18} fill={isSaved ? "currentColor" : "none"} />
-    </button>
+    </IconButton>
   );
 }

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, TextButton } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/TextField";
 import { ApiRequestError, apiDelete, apiPost } from "@/lib/api-browser";
 
@@ -81,15 +81,15 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
                 <p className="text-muted">{address.line_1}{address.line_2 && `, ${address.line_2}`}, {address.city}</p>
                 <p className="text-muted">{address.phone_number}</p>
               </div>
-              <button
-                type="button"
+              <TextButton
+                tone="danger"
                 disabled={isBusy}
                 onClick={() => handleRemove(address)}
                 aria-label={`Remove address for ${address.recipient_name}, ${address.city}`}
-                className="self-start text-xs uppercase tracking-[0.15em] text-danger hover:underline disabled:opacity-50"
+                className="self-start"
               >
                 Remove
-              </button>
+              </TextButton>
             </li>
           ))}
         </ul>
@@ -109,7 +109,7 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
             <TextField label="Province (optional)" name="state_or_province" autoComplete="address-level1" error={error("state_or_province")} />
             <TextField label="Postal code (optional)" name="postal_code" autoComplete="postal-code" error={error("postal_code")} />
           </div>
-          <Button type="submit" disabled={isBusy}>{isBusy ? "Saving..." : "Save address"}</Button>
+          <Button type="submit" isLoading={isBusy}>{isBusy ? "Saving..." : "Save address"}</Button>
         </form>
       </details>
     </div>

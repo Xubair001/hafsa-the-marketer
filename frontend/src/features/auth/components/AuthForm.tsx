@@ -105,7 +105,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         hint={mode === "register" ? "At least 8 characters. Avoid common passwords." : undefined}
         error={fieldErrors.password?.[0]}
       />
-      <Button type="submit" disabled={isSubmitting} className="w-full">
+      <Button type="submit" size="lg" fullWidth isLoading={isSubmitting}>
         {isSubmitting ? copy.submitting : copy.submit}
       </Button>
       <p className="text-center text-sm text-muted">

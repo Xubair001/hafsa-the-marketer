@@ -26,7 +26,7 @@ export function LogoutButton() {
   }
 
   return (
-    <Button variant="outline" onClick={handleClick} disabled={isPending}>
+    <Button variant="outline" size="sm" onClick={handleClick} isLoading={isPending}>
       {isPending ? "Signing out..." : "Sign out"}
     </Button>
   );

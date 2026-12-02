@@ -6,8 +6,7 @@ import { clearFilters, hasRefinements, listingHref, toApiQuery, type ListingStat
 import { ActiveFilters } from "./ActiveFilters";
 import { FILTER_FORM_ID, FilterForm } from "./FilterForm";
 import { FiltersDisclosure } from "./FiltersDisclosure";
-import { ListingPagination } from "./ListingPagination";
-import { ProductGrid } from "./ProductGrid";
+import { InfiniteProductGrid } from "./InfiniteProductGrid";
 import { SortSelect } from "./SortSelect";
 
 type ProductListingProps = {
@@ -21,6 +20,7 @@ type ProductListingProps = {
 export async function ProductListing({ basePath, state, category }: ProductListingProps) {
   const [products, facets] = await Promise.all([getProducts(toApiQuery(state, category)), getFacets(category, state.q)]);
 
+  const listKey = `list:${listingHref(basePath, state)}`;
   const sortOptions = [
     state.q ? { value: "", label: "Best match" } : { value: "", label: "Newest" },
     ...(state.q ? [{ value: "-newest", label: "Newest" }] : []),
@@ -60,10 +60,17 @@ export async function ProductListing({ basePath, state, category }: ProductListi
             )}
           </div>
         ) : (
-          <ProductGrid products={products.results} priorityCount={4} />
+          <InfiniteProductGrid
+            key={listKey}
+            initialProducts={products.results}
+            totalCount={products.count}
+            initialPage={state.page}
+            hasMore={products.next !== null}
+            apiQuery={toApiQuery({ ...state, page: 1 }, category)}
+            nextPageHref={listingHref(basePath, { ...state, page: state.page + 1 })}
+            storageKey={listKey}
+          />
         )}
-
-        <ListingPagination basePath={basePath} state={state} hasNext={products.next !== null} />
       </section>
     </div>
   );

@@ -1,9 +1,8 @@
-"""Fills a local database with demo categories, products, stock and placeholder photos.
+"""Fills a local database with demo categories, products, stock and real demo photos.
 
 Development only: it refuses to run when DEBUG is off. Safe to run repeatedly.
 """
 
-import io
 import random
 from pathlib import Path
 
@@ -12,7 +11,6 @@ from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils.text import slugify
-from PIL import Image, ImageDraw, ImageFont
 
 from apps.catalog.enums import ProductStatus, VariantSize
 from apps.catalog.models import Category, Product, ProductImage, ProductVariant
@@ -27,6 +25,14 @@ CATEGORY_TREE = {
 }
 
 PRODUCT_NAMES = [
+    "Aleena",
+    "Bushra",
+    "Cyra",
+    "Dua",
+    "Eman",
+    "Falak",
+    "Ghazal",
+    "Hira",
     "Noor",
     "Zarmeen",
     "Mehr",
@@ -55,50 +61,28 @@ PRODUCT_NAMES = [
 CODE_PREFIX = {"Unstitched": "NU", "Pret": "NP", "Luxury Pret": "NL", "Daily Wear": "NE"}
 FABRICS = ["Chiffon", "Raw silk", "Organza", "Cotton net", "Lawn", "Jacquard"]
 PRICE_STEPS_PKR = [8450, 11000, 12500, 14000, 16500, 18500, 22500]
-PALETTES = [
-    ("#ead9c0", "#c9a77a"),
-    ("#f1e4d3", "#b98e6a"),
-    ("#e8d7cd", "#a47c68"),
-    ("#e5dfc9", "#9a9a74"),
-    ("#efe0d9", "#c08f86"),
-    ("#dfd5c4", "#8a7a63"),
-]
 RESTOCK_LEVEL = 6
 # One demo piece always has a size that is sold out, so that state can be seen and tested.
 SOLD_OUT_DEMO_CODE = "NP-900"
 SOLD_OUT_DEMO_SIZE = VariantSize.L
-FONT_PATH = Path("/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf")
+PHOTO_DIR = Path(__file__).resolve().parents[2] / "demo_photos"
+PRODUCTS_PER_TOP_CATEGORY = 30  # three pages of 12 in the shop
 
 
-def _font(size: int) -> ImageFont.ImageFont:
-    return (
-        ImageFont.truetype(str(FONT_PATH), size) if FONT_PATH.exists() else ImageFont.load_default()
-    )
+EVERYDAY_CATEGORIES = {"Unstitched", "Daily Wear", "Kurtas"}
 
 
-def _placeholder_image(*, label: str, colors: tuple[str, str], size=(900, 1200)) -> ContentFile:
-    """A soft cream-to-tone gradient with the product code. Obviously a placeholder."""
-    width, height = size
-    top, bottom = (Image.new("RGB", (1, 1), c).getpixel((0, 0)) for c in colors)
-    image = Image.new("RGB", size)
-    draw = ImageDraw.Draw(image)
-    for y in range(height):
-        ratio = y / height
-        draw.line(
-            [(0, y), (width, y)],
-            fill=tuple(int(top[i] + (bottom[i] - top[i]) * ratio) for i in range(3)),
-        )
-    draw.text((width / 2, height / 2), label, font=_font(96), fill="#2b2622", anchor="mm")
-    draw.text(
-        (width / 2, height / 2 + 90), "demo photo", font=_font(34), fill="#6f6458", anchor="mm"
-    )
-    buffer = io.BytesIO()
-    image.save(buffer, format="JPEG", quality=82)
-    return ContentFile(buffer.getvalue())
+def _photo_kind(*names: str) -> str:
+    """Everyday photos for plain wear; occasion photos (lehnga, frocks and the like) otherwise."""
+    return "everyday" if any(name in EVERYDAY_CATEGORIES for name in names) else "occasion"
+
+
+def _photos(kind: str) -> list[Path]:
+    return sorted(PHOTO_DIR.glob(f"{kind}-*.jpg"))
 
 
 class Command(BaseCommand):
-    help = "Seed demo categories, products, stock and placeholder images (development only)."
+    help = "Seed demo categories, products, stock and demo photos (development only)."
 
     def add_arguments(self, parser) -> None:
         parser.add_argument(
@@ -148,11 +132,9 @@ class Command(BaseCommand):
             top, _ = Category.objects.get_or_create(
                 slug=slugify(top_name), defaults={"name": top_name, "sort_order": order}
             )
-            if not top.image:
-                top.image.save(
-                    f"{top.slug}.jpg",
-                    _placeholder_image(label=top_name, colors=PALETTES[order % len(PALETTES)]),
-                )
+            pool = _photos(_photo_kind(top_name))
+            source = pool[(order * 3) % len(pool)]
+            top.image.save(f"{top.slug}.jpg", ContentFile(source.read_bytes()))
             if not children:
                 holders.append((top_name, top))
             for child_order, child_name in enumerate(children):
@@ -165,28 +147,35 @@ class Command(BaseCommand):
 
     def _create_products(self, generator, holders, location) -> int:
         created = 0
-        for index, name in enumerate(PRODUCT_NAMES):
-            top_name, category = holders[index % len(holders)]
-            code = f"{CODE_PREFIX[top_name]}-{100 + index}"
-            if Product.all_objects.filter(code=code).exists():
-                continue
-            product = Product.objects.create(
-                code=code,
-                name=f"{name} {category.name.rstrip('s')}",
-                slug=slugify(code),
-                category=category,
-                description=(
-                    "Hand-finished with delicate embroidery. "
-                    "Colour may vary slightly from the photo."
-                ),
-                fabric=generator.choice(FABRICS),
-                care_instructions="Dry clean only. Do not bleach. Dry in shade.",
-                status=ProductStatus.ACTIVE,
-                is_featured=index % 5 == 0,
-            )
-            self._add_variants(generator, product, location, unstitched=top_name == "Unstitched")
-            self._add_images(product, index)
-            created += 1
+        top_names = list(CATEGORY_TREE)
+        for top_name in top_names:
+            leaves = [category for name, category in holders if name == top_name]
+            for number in range(PRODUCTS_PER_TOP_CATEGORY):
+                category = leaves[number % len(leaves)]
+                code = f"{CODE_PREFIX[top_name]}-{100 + number}"
+                piece = number + top_names.index(top_name) * PRODUCTS_PER_TOP_CATEGORY
+                kind_label = category.name.rstrip("s")
+                product = Product.all_objects.filter(code=code).first()
+                if product is None:
+                    product = Product.objects.create(
+                        code=code,
+                        name=f"{PRODUCT_NAMES[piece % len(PRODUCT_NAMES)]} {kind_label}",
+                        slug=slugify(code),
+                        category=category,
+                        description=(
+                            "Hand-finished with delicate embroidery. "
+                            "Colour may vary slightly from the photo."
+                        ),
+                        fabric=generator.choice(FABRICS),
+                        care_instructions="Dry clean only. Do not bleach. Dry in shade.",
+                        status=ProductStatus.ACTIVE,
+                        is_featured=number % 5 == 0,
+                    )
+                    self._add_variants(
+                        generator, product, location, unstitched=top_name == "Unstitched"
+                    )
+                    created += 1
+                self._set_photos(product, _photo_kind(category.name, top_name), piece)
         return created + self._create_sold_out_demo(holders)
 
     def _add_variants(
@@ -242,17 +231,18 @@ class Command(BaseCommand):
                 inventory_services.receive_stock(
                     variant_id=variant.pk, location=location, quantity=RESTOCK_LEVEL
                 )
-        self._add_images(product, 5)
+        self._set_photos(product, "occasion", 5)
         return 1
 
-    def _add_images(self, product: Product, index: int) -> None:
-        colors = PALETTES[index % len(PALETTES)]
-        for position, shade in enumerate((colors, colors[::-1])):
+    def _set_photos(self, product: Product, kind: str, index: int) -> None:
+        """Gives the product two demo photos (replacing any it had), chosen by its position."""
+        pool = _photos(kind)
+        product.images.all().delete()
+        for position in range(2):
+            source = pool[(index * 2 + position) % len(pool)]
             image = ProductImage(
                 product=product, position=position, alt_text=f"{product.name}, view {position + 1}"
             )
             image.image.save(
-                f"{product.slug}-{position}.jpg",
-                _placeholder_image(label=product.code, colors=shade),
-                save=True,
+                f"{product.slug}-{position}.jpg", ContentFile(source.read_bytes()), save=True
             )

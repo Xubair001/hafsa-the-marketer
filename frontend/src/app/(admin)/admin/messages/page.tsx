@@ -3,8 +3,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
+import { tabClasses } from "@/components/admin/tabs";
 import { Pagination } from "@/components/admin/Pagination";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { Button } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getAdminMessages } from "@/features/admin/api/admin-server";
 import { formatDateTime } from "@/features/admin/lib/format";
@@ -37,8 +39,6 @@ async function MessagesList({ searchParams }: Pick<PageProps<"/admin/messages">,
   const page = Math.max(Number(first(raw.page)) || 1, 1);
   const messages = await getAdminMessages({ state, q: search, page });
 
-  const tabClasses = (active: boolean) =>
-    `whitespace-nowrap px-4 py-2 text-sm border ${active ? "border-ink bg-ink text-canvas" : "border-line hover:border-ink"}`;
 
   return (
     <>
@@ -54,7 +54,7 @@ async function MessagesList({ searchParams }: Pick<PageProps<"/admin/messages">,
           {state && <input type="hidden" name="state" value={state} />}
           <label className="sr-only" htmlFor="message-search">Search messages</label>
           <input id="message-search" name="q" defaultValue={search} placeholder="Name, email or text" className="w-56 border border-line bg-canvas px-3 py-2 text-sm outline-none focus:border-ink" />
-          <button type="submit" className="border border-ink px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-ink hover:text-canvas">Search</button>
+          <Button type="submit" variant="outline" size="sm">Search</Button>
         </form>
       </div>
 

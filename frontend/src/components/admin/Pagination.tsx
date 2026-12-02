@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { ButtonLink } from "@/components/ui/Button";
 
 type PaginationProps = {
   basePath: string;
@@ -17,12 +17,11 @@ export function Pagination({ basePath, query, page, hasNext }: PaginationProps) 
     }
     return `${basePath}?${params.toString()}`;
   };
-  const linkClasses = "border border-line px-4 py-1.5 text-xs uppercase tracking-[0.15em] hover:border-ink";
   return (
     <nav aria-label="Pagination" className="mt-6 flex items-center justify-center gap-3 text-sm">
-      {page > 1 && <Link href={href(page - 1)} className={linkClasses}>Previous</Link>}
+      {page > 1 && <ButtonLink href={href(page - 1)} variant="outline" size="sm">Previous</ButtonLink>}
       <span className="text-muted">Page {page}</span>
-      {hasNext && <Link href={href(page + 1)} className={linkClasses}>Next</Link>}
+      {hasNext && <ButtonLink href={href(page + 1)} variant="outline" size="sm">Next</ButtonLink>}
     </nav>
   );
 }

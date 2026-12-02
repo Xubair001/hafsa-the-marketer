@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { Button } from "@/components/ui/Button";
+import { Button, Chip } from "@/components/ui/Button";
 import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
 import { addToCart } from "@/features/cart/api/cart-requests";
 import { ApiRequestError } from "@/lib/api-browser";
@@ -63,22 +63,18 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
             const isSoldOut = variant.stock_status === "out_of_stock";
             const isSelected = variant.id === selectedId;
             return (
-              <button
+              <Chip
                 key={variant.id}
-                type="button"
                 disabled={isSoldOut}
-                aria-pressed={isSelected}
+                selected={isSelected}
                 onClick={() => {
                   setSelectedId(variant.id);
                   setFeedback(undefined);
                 }}
-                className={`min-w-14 border px-4 py-2.5 text-sm transition-colors ${
-                  isSelected ? "border-ink bg-ink text-canvas" : "border-line hover:border-ink"
-                } ${isSoldOut ? "cursor-not-allowed text-muted line-through opacity-50 hover:border-line" : ""}`}
               >
                 {SIZE_LABELS[variant.size] ?? variant.size}
                 {isSoldOut && <span className="sr-only"> (sold out)</span>}
-              </button>
+              </Chip>
             );
           })}
         </div>
@@ -88,7 +84,7 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
         {!firstAvailable && <p className="mt-3 text-sm text-muted">This piece is currently sold out.</p>}
       </fieldset>
 
-      <Button onClick={handleAdd} disabled={!selected || isAdding} className="w-full">
+      <Button onClick={handleAdd} disabled={!selected} isLoading={isAdding} size="lg" fullWidth>
         {isAdding ? "Adding..." : firstAvailable ? "Add to bag" : "Sold out"}
       </Button>
 

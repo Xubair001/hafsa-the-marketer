@@ -69,7 +69,7 @@ export function ContactForm() {
           <input name="website" tabIndex={-1} autoComplete="off" />
         </label>
       </div>
-      <Button type="submit" disabled={isSending}>{isSending ? "Sending..." : "Send message"}</Button>
+      <Button type="submit" size="lg" isLoading={isSending}>{isSending ? "Sending..." : "Send message"}</Button>
     </form>
   );
 }

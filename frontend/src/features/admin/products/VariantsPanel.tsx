@@ -103,7 +103,7 @@ function VariantRow({ variant }: { variant: AdminVariant }) {
         <label className="flex items-center gap-2 pb-3 text-sm">
           <input type="checkbox" name="active" defaultChecked={variant.is_active} className="h-4 w-4 accent-ink" /> For sale
         </label>
-        <Button type="submit" variant="outline" disabled={isBusy} className="mb-1">Save price</Button>
+        <Button type="submit" variant="outline" isLoading={isBusy} className="mb-1">Save price</Button>
       </form>
 
       <form onSubmit={changeStock} className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4" aria-label={`Stock for ${sizeLabel(variant.size)}`}>
@@ -171,7 +171,7 @@ function AddSizeForm({ product, freeSizes }: { product: AdminProductDetail; free
         <TextField label="Opening stock" name="units" type="number" min={0} />
         <TextField label="SKU (optional)" name="sku" placeholder={`${product.code}-…`} />
       </div>
-      <Button type="submit" disabled={isBusy}>{isBusy ? "Adding..." : "Add size"}</Button>
+      <Button type="submit" isLoading={isBusy}>{isBusy ? "Adding..." : "Add size"}</Button>
     </form>
   );
 }

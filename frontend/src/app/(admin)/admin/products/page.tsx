@@ -4,9 +4,10 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
+import { tabClasses } from "@/components/admin/tabs";
 import { Pagination } from "@/components/admin/Pagination";
 import { StatusBadge } from "@/components/admin/StatusBadge";
-import { ButtonLink } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getAdminProducts } from "@/features/admin/api/admin-server";
 import { formatPrice } from "@/lib/format-price";
@@ -43,8 +44,6 @@ async function ProductsTable({ searchParams }: Pick<PageProps<"/admin/products">
   const page = Math.max(Number(first(raw.page)) || 1, 1);
   const products = await getAdminProducts({ status, q: search, page });
 
-  const tabClasses = (active: boolean) =>
-    `whitespace-nowrap px-4 py-2 text-sm border ${active ? "border-ink bg-ink text-canvas" : "border-line hover:border-ink"}`;
 
   return (
     <>
@@ -64,7 +63,7 @@ async function ProductsTable({ searchParams }: Pick<PageProps<"/admin/products">
           {status && <input type="hidden" name="status" value={status} />}
           <label className="sr-only" htmlFor="product-search">Search products</label>
           <input id="product-search" name="q" defaultValue={search} placeholder="Name or code" className="w-56 border border-line bg-canvas px-3 py-2 text-sm outline-none focus:border-ink" />
-          <button type="submit" className="border border-ink px-4 py-2 text-xs uppercase tracking-[0.15em] hover:bg-ink hover:text-canvas">Search</button>
+          <Button type="submit" variant="outline" size="sm">Search</Button>
         </form>
       </div>
 
