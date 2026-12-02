@@ -290,3 +290,24 @@ def test_changes_refresh_the_websites_cached_page(
         )
 
     assert ["product:rose-frock", "products"] in sent
+
+
+def test_changes_made_outside_the_dashboard_also_refresh_the_cache(
+    settings, monkeypatch, django_capture_on_commit_callbacks
+):
+    """Django admin edits, scripts and imports must not leave the shop showing stale pages."""
+    settings.REVALIDATE_SECRET = "secret"
+    sent = []
+    monkeypatch.setattr("apps.core.tasks.revalidate_storefront_tags.delay", sent.append)
+    category = make_category(name="Pret")
+    product = make_product(category=category, code="Z-1", slug="z-1")
+
+    with django_capture_on_commit_callbacks(execute=True):
+        product.name = "Renamed in the Django admin"
+        product.save()
+        category.name = "Pret Wear"
+        category.save()
+        make_variant(product=product)
+
+    assert ["product:z-1", "products"] in sent
+    assert ["categories", "products"] in sent

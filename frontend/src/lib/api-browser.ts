@@ -65,6 +65,8 @@ export async function apiRequest<T>(method: Method, path: string, body?: unknown
     credentials: "same-origin",
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
+    // A tap on a heart or "add to bag" must still complete if the person leaves the page right away.
+    keepalive: method !== "GET",
   });
   if (!response.ok) throw await toRequestError(response);
   return (response.status === 204 ? undefined : await response.json()) as T;

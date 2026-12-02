@@ -8,6 +8,7 @@ import { getCurrentUser, getMyAddresses } from "@/features/auth/api/get-session"
 import { getMyOrders } from "@/features/orders/api/get-orders";
 import { formatPrice } from "@/lib/format-price";
 import Link from "next/link";
+import { AddressBook } from "@/features/auth/components/AddressBook";
 import { LogoutButton } from "@/features/auth/components/LogoutButton";
 
 export const metadata: Metadata = { title: "My account" };
@@ -65,25 +66,7 @@ async function AccountContent() {
         <h2 id="addresses-heading" className="mb-4 text-2xl">
           Saved addresses
         </h2>
-        {addresses.length === 0 ? (
-          <p className="text-sm text-muted">No saved addresses yet. You can add one at checkout.</p>
-        ) : (
-          <ul className="grid gap-4 sm:grid-cols-2">
-            {addresses.map((address) => (
-              <li key={address.id} className="border border-line p-4 text-sm">
-                <p className="font-medium">
-                  {address.recipient_name}
-                  {address.is_default && (
-                    <span className="ml-2 text-xs uppercase tracking-[0.15em] text-accent-strong">Default</span>
-                  )}
-                </p>
-                <p className="text-muted">
-                  {address.line_1}, {address.city}
-                </p>
-              </li>
-            ))}
-          </ul>
-        )}
+        <AddressBook addresses={addresses} />
       </section>
     </>
   );

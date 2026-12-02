@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
 import { StatusBadge } from "@/components/admin/StatusBadge";
+import { ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getDashboard } from "@/features/admin/api/admin-server";
 import { SalesBars } from "@/features/admin/dashboard/SalesBars";
@@ -15,7 +16,11 @@ export const metadata: Metadata = { title: "Dashboard" };
 export default function DashboardPage() {
   return (
     <>
-      <PageHeader title="Dashboard" description="How the shop is doing right now." />
+      <PageHeader
+        title="Dashboard"
+        description="How the shop is doing right now."
+        actions={<ButtonLink href="/admin/products/new">+ Add product</ButtonLink>}
+      />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <DashboardContent />
       </Suspense>
@@ -47,8 +52,10 @@ async function DashboardContent() {
           <p className="mt-2 font-display text-3xl">{summary.low_stock.count}</p>
           <p className="text-sm text-muted">sizes running out</p>
         </div>
-        <Link href="/admin/products/new" className={`${CARD} flex items-center justify-center text-sm uppercase tracking-[0.18em] hover:border-ink`}>
-          + Add a product
+        <Link href="/admin/messages?state=open" className={`${CARD} hover:border-ink`}>
+          <p className="text-xs uppercase tracking-[0.18em] text-muted">Customer messages</p>
+          <p className="mt-2 font-display text-3xl">{summary.open_messages}</p>
+          <p className="text-sm text-muted">waiting for a reply</p>
         </Link>
       </div>
 

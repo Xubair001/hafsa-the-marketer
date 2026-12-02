@@ -10,12 +10,15 @@ type CrawlOptions = {
   perPattern?: number;
   /** Paths to skip (for example "/logout"). */
   skip?: RegExp;
+  /** Only follow links whose path matches (to stay inside one area, such as /admin). */
+  within?: RegExp;
 };
 
 /** "/admin/orders/42" -> "/admin/orders/:id", "/products/silk-frock" -> "/products/:slug". */
 function patternOf(path: string): string {
   const parts = path.split("/").filter(Boolean);
-  const dynamicRoots = new Set(["products", "collections", "orders", "pages"]);
+  // "pages" is deliberately absent: there are only a few, and every one must be visited.
+  const dynamicRoots = new Set(["products", "collections", "orders"]);
   return (
     "/" +
     parts
@@ -44,7 +47,7 @@ async function problemWith(page: Page, status: number): Promise<string | null> {
  * reports each page that is missing (404) or broken. Redirects to another working page are fine.
  */
 export async function crawl(page: Page, options: CrawlOptions): Promise<CrawlResult> {
-  const { start, limit = 150, perPattern = 4, skip = /^\/(logout|_next|api)(\/|$)/ } = options;
+  const { start, limit = 150, perPattern = 4, skip = /^\/(logout|_next|api)(\/|$)/, within } = options;
   const queue = [...start];
   const queued = new Set(start);
   const patternCounts = new Map<string, number>();
@@ -72,7 +75,7 @@ export async function crawl(page: Page, options: CrawlOptions): Promise<CrawlRes
     for (const href of hrefs) {
       if (!href.startsWith("/") || href.startsWith("//")) continue; // external, mailto:, tel:, #
       const next = href.split("#")[0].split("?")[0] || "/";
-      if (skip.test(next) || queued.has(next)) continue;
+      if (skip.test(next) || queued.has(next) || (within && !within.test(next))) continue;
       queued.add(next);
       queue.push(next);
     }

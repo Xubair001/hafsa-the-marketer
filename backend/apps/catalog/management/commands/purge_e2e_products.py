@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from apps.catalog.models import Category, Product
+from apps.content.models import ContactMessage
 from apps.inventory.models import StockMovement
 
 E2E_CODE_PREFIX = "E2E-"
@@ -23,4 +24,5 @@ class Command(BaseCommand):
         StockMovement.objects.filter(variant__product__in=leftovers).delete()
         leftovers.delete()
         Category.objects.filter(name__startswith=E2E_CATEGORY_PREFIX).delete()
+        ContactMessage.objects.filter(message__startswith="E2E message").delete()
         self.stdout.write(self.style.SUCCESS(f"Removed {count} test products."))

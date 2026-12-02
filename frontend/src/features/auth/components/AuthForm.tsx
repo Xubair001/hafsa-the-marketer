@@ -9,6 +9,8 @@ import { TextField } from "@/components/ui/TextField";
 import { ApiRequestError } from "@/lib/api-browser";
 
 import { login, register } from "../api/auth-requests";
+import { resetWishlist } from "@/features/wishlist/wishlist-store";
+
 import { safeRedirectPath } from "../lib/safe-redirect";
 
 type AuthFormProps = { mode: "login" | "register" };
@@ -56,6 +58,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       } else {
         await register({ email, password, full_name: fullName || undefined });
       }
+      resetWishlist();
       router.push(redirectTo);
       router.refresh();
     } catch (error) {

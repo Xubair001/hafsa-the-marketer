@@ -2,11 +2,20 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 
 import { CloseIcon, MenuIcon } from "@/components/ui/icons";
 import type { CategoryNode } from "@/features/catalog/types";
 
 type MobileMenuProps = { categories: CategoryNode[] };
+
+/** The header icons for these are hidden on small screens, so they live in the menu instead. */
+const EXTRA_LINKS = [
+  { href: "/search", label: "Search" },
+  { href: "/wishlist", label: "Wishlist" },
+  { href: "/account", label: "My account" },
+  { href: "/pages/contact-us", label: "Contact us" },
+];
 
 /** Slide-in navigation drawer for phones. */
 export function MobileMenu({ categories }: MobileMenuProps) {
@@ -31,7 +40,10 @@ export function MobileMenu({ categories }: MobileMenuProps) {
         <MenuIcon />
       </button>
 
-      {isOpen && (
+      {/* Rendered on <body>, not inside the header: the header's blur effect would otherwise make
+          "full screen" mean "the size of the header". Only exists after a tap, so it is browser-only. */}
+      {isOpen &&
+        createPortal(
         <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Main menu">
           <button
             type="button"
@@ -74,9 +86,19 @@ export function MobileMenu({ categories }: MobileMenuProps) {
                 </li>
               ))}
             </ul>
+            <ul className="mt-6 space-y-1 border-t border-line pt-4 text-sm">
+              {EXTRA_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} onClick={() => setIsOpen(false)} className="block py-2.5">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </nav>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }

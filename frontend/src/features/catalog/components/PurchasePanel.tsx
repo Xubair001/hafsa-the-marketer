@@ -4,20 +4,21 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
 import { addToCart } from "@/features/cart/api/cart-requests";
 import { ApiRequestError } from "@/lib/api-browser";
 import { formatPrice } from "@/lib/format-price";
 
 import type { ProductVariant } from "../types";
 
-type PurchasePanelProps = { variants: ProductVariant[] };
+type PurchasePanelProps = { variants: ProductVariant[]; productId: string; productName: string };
 
 const SIZE_LABELS: Record<string, string> = { UNSTITCHED: "Unstitched", FREE: "Free size" };
 
 type Feedback = { kind: "success" | "error"; message: string };
 
 /** Size picker, price, stock message and the add-to-bag button. */
-export function PurchasePanel({ variants }: PurchasePanelProps) {
+export function PurchasePanel({ variants, productId, productName }: PurchasePanelProps) {
   const firstAvailable = variants.find((variant) => variant.stock_status !== "out_of_stock");
   const [selectedId, setSelectedId] = useState<number | undefined>(firstAvailable?.id);
   const [isAdding, setIsAdding] = useState(false);
@@ -90,6 +91,8 @@ export function PurchasePanel({ variants }: PurchasePanelProps) {
       <Button onClick={handleAdd} disabled={!selected || isAdding} className="w-full">
         {isAdding ? "Adding..." : firstAvailable ? "Add to bag" : "Sold out"}
       </Button>
+
+      <WishlistButton productId={productId} productName={productName} variant="inline" />
 
       <div aria-live="polite" className="min-h-6 text-sm">
         {feedback?.kind === "success" && (

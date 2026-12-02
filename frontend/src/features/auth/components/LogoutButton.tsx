@@ -5,6 +5,8 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 
+import { resetWishlist } from "@/features/wishlist/wishlist-store";
+
 import { logout } from "../api/auth-requests";
 
 export function LogoutButton() {
@@ -15,6 +17,7 @@ export function LogoutButton() {
     setIsPending(true);
     try {
       await logout();
+      resetWishlist();
       router.push("/");
       router.refresh();
     } finally {

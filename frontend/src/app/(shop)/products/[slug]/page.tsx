@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { POLICY } from "@/features/content/store-policy";
 import { getProduct } from "@/features/catalog/api/get-product";
 import { ProductGallery } from "@/features/catalog/components/ProductGallery";
 import { PurchasePanel } from "@/features/catalog/components/PurchasePanel";
@@ -54,7 +55,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
         <div className="lg:sticky lg:top-40 lg:self-start">
           <p className="mb-2 text-xs uppercase tracking-[0.25em] text-accent-strong">{product.code}</p>
           <h1 className="mb-6 text-4xl sm:text-5xl">{product.name}</h1>
-          <PurchasePanel variants={product.variants} />
+          <PurchasePanel variants={product.variants} productId={product.public_id} productName={product.name} />
 
           <div className="mt-10 divide-y divide-line border-y border-line">
             <DetailSection title="Description">
@@ -68,8 +69,10 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
             )}
             <DetailSection title="Shipping and exchange">
               <p>
-                Free shipping across Pakistan. Exchanges are accepted within 24 hours of delivery for damaged or
-                wrong-size items.
+                Free shipping across Pakistan. Exchanges are accepted within {POLICY.exchangeWindowHours} hours of
+                delivery for damaged or wrong-size items. Read our{" "}
+                <Link href="/pages/shipping-policy" className="border-b border-accent">shipping policy</Link> and{" "}
+                <Link href="/pages/exchange-policy" className="border-b border-accent">exchange policy</Link>.
               </p>
             </DetailSection>
           </div>

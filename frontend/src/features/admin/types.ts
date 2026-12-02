@@ -2,6 +2,7 @@ export type DashboardSummary = {
   currency: string;
   today: { orders: number; revenue_minor: number };
   pending_orders: number;
+  open_messages: number;
   low_stock: {
     count: number;
     items: { variant_id: number; product_id: number; product_code: string; product_name: string; size: string; available: number }[];
@@ -129,3 +130,15 @@ export const SIZE_OPTIONS = [
   { value: "XXL", label: "XXL" },
   { value: "FREE", label: "Free size" },
 ] as const;
+
+export type AdminMessage = {
+  id: number;
+  name: string;
+  email: string;
+  phone_number: string;
+  message: string;
+  is_resolved: boolean;
+  resolved_at: string | null;
+  resolved_by_email: string | null;
+  created_at: string;
+};

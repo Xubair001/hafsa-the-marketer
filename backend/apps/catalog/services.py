@@ -28,14 +28,6 @@ PRODUCT_FIELDS = {
 VARIANT_FIELDS = {"sku", "size", "price_minor", "compare_at_price_minor", "is_active"}
 
 
-def _refresh_product(product: Product) -> None:
-    request_storefront_refresh([f"product:{product.slug}", "products"])
-
-
-def _refresh_categories() -> None:
-    request_storefront_refresh(["categories", "products"])
-
-
 def _save_or_conflict(instance, *, what: str) -> None:
     """Save, turning unique-constraint clashes into a friendly error."""
     try:
@@ -62,7 +54,6 @@ def create_category(*, name: str, slug: str | None = None, image=None, **fields)
             f"{category.slug}.webp", process_uploaded_image(uploaded_file=image), save=False
         )
     _save_or_conflict(category, what="A category with that name or address")
-    _refresh_categories()
     return category
 
 
@@ -75,7 +66,6 @@ def update_category(*, category: Category, image=None, **fields) -> Category:
             f"{category.slug}.webp", process_uploaded_image(uploaded_file=image), save=False
         )
     _save_or_conflict(category, what="A category with that name or address")
-    _refresh_categories()
     return category
 
 
@@ -106,7 +96,6 @@ def create_product(
         _ensure_ready_to_publish(Product())  # a brand-new product has no sizes or photos yet
     product = Product(code=code, name=name, category=category, slug=slug or slugify(code), **values)
     _save_or_conflict(product, what="A product with that code or address")
-    _refresh_product(product)
     return product
 
 
@@ -121,7 +110,6 @@ def update_product(*, product: Product, **fields) -> Product:
         if key in PRODUCT_FIELDS:
             setattr(product, key, value)
     _save_or_conflict(product, what="A product with that code or address")
-    _refresh_product(product)
     if previous_slug != product.slug:
         request_storefront_refresh([f"product:{previous_slug}"])
     return product
@@ -130,7 +118,6 @@ def update_product(*, product: Product, **fields) -> Product:
 def delete_product(*, product: Product) -> None:
     """Soft delete: the product disappears from the shop but past orders still reference it."""
     product.soft_delete()
-    _refresh_product(product)
 
 
 # --- Variants ----------------------------------------------------------------------------------
@@ -150,7 +137,6 @@ def create_variant(*, product: Product, **fields) -> ProductVariant:
     )
     _check_sale_price(variant)
     _save_or_conflict(variant, what="That size or SKU already exists for this product,")
-    _refresh_product(product)
     return variant
 
 
@@ -160,7 +146,6 @@ def update_variant(*, variant: ProductVariant, **fields) -> ProductVariant:
             setattr(variant, key, value)
     _check_sale_price(variant)
     _save_or_conflict(variant, what="That size or SKU already exists for this product,")
-    _refresh_product(variant.product)
     return variant
 
 
@@ -174,14 +159,12 @@ def add_product_image(*, product: Product, uploaded_file, alt_text: str = "") ->
     position = product.images.count()
     image = ProductImage(product=product, alt_text=alt_text, position=position)
     image.image.save(f"{product.slug}-{position + 1}.webp", processed, save=True)
-    _refresh_product(product)
     return image
 
 
 def update_image_alt_text(*, image: ProductImage, alt_text: str) -> ProductImage:
     image.alt_text = alt_text
     image.save(update_fields=["alt_text", "updated_at"])
-    _refresh_product(image.product)
     return image
 
 
@@ -194,7 +177,6 @@ def remove_product_image(*, image: ProductImage) -> None:
         if remaining.position != position:
             remaining.position = position
             remaining.save(update_fields=["position", "updated_at"])
-    _refresh_product(product)
 
 
 @transaction.atomic
@@ -208,4 +190,3 @@ def reorder_product_images(*, product: Product, ordered_image_ids: list[int]) ->
         if image.position != position:
             image.position = position
             image.save(update_fields=["position", "updated_at"])
-    _refresh_product(product)

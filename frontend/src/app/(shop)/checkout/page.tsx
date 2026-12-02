@@ -37,5 +37,5 @@ async function CheckoutContent() {
       postal_code: address?.postal_code,
     });
   }
-  return <CheckoutForm prefill={prefill} />;
+  return <CheckoutForm prefill={prefill} canSaveAddress={Boolean(user)} />;
 }

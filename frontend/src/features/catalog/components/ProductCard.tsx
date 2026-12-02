@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
 import { formatPrice } from "@/lib/format-price";
 
 import type { ProductListItem } from "../types";
@@ -16,7 +17,7 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
   const isOnSale = compare_at_price_minor !== null && starting_price_minor !== null;
 
   return (
-    <article className="group">
+    <article className="group relative">
       <Link href={`/products/${slug}`} className="block">
         <div className="relative aspect-[3/4] overflow-hidden rounded-card bg-surface">
           {cover_image ? (
@@ -63,6 +64,10 @@ export function ProductCard({ product, priority = false }: ProductCardProps) {
           )}
         </div>
       </Link>
+      {/* Beside the link, not inside it: a button must not live inside an anchor. */}
+      <div className="absolute right-2 top-2 z-10">
+        <WishlistButton productId={product.public_id} productName={name} />
+      </div>
     </article>
   );
 }

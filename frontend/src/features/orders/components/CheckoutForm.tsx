@@ -9,7 +9,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import { fetchCart } from "@/features/cart/api/cart-requests";
 import type { Cart } from "@/features/cart/types";
-import { ApiRequestError } from "@/lib/api-browser";
+import { ApiRequestError, apiPost } from "@/lib/api-browser";
 import { formatPrice } from "@/lib/format-price";
 
 import { placeOrder } from "../api/place-order";
@@ -25,7 +25,7 @@ export type CheckoutPrefill = {
   postal_code?: string;
 };
 
-export function CheckoutForm({ prefill }: { prefill: CheckoutPrefill }) {
+export function CheckoutForm({ prefill, canSaveAddress = false }: { prefill: CheckoutPrefill; canSaveAddress?: boolean }) {
   const router = useRouter();
   const [cart, setCart] = useState<Cart>();
   const [loadError, setLoadError] = useState(false);
@@ -65,6 +65,19 @@ export function CheckoutForm({ prefill }: { prefill: CheckoutPrefill }) {
         payment_method: "cod",
         customer_note: text("customer_note"),
       });
+      if (canSaveAddress && form.get("save_address") === "on") {
+        // Best effort: the order is already placed, so a failure here must not block the confirmation.
+        await apiPost("/auth/addresses/", {
+          recipient_name: text("recipient_name"),
+          phone_number: text("phone_number").replace(/[\s-]/g, ""),
+          line_1: text("line_1"),
+          line_2: text("line_2"),
+          city: text("city"),
+          state_or_province: text("state_or_province"),
+          postal_code: text("postal_code"),
+          country_code: "PK",
+        }).catch(() => undefined);
+      }
       router.push(`/orders/${order.public_id}`);
     } catch (error) {
       if (error instanceof ApiRequestError) {
@@ -121,6 +134,12 @@ export function CheckoutForm({ prefill }: { prefill: CheckoutPrefill }) {
           </div>
           <TextField label="Postal code (optional)" name="postal_code" autoComplete="postal-code" defaultValue={prefill.postal_code} error={error("postal_code")} className="sm:max-w-48" />
           <p className="text-sm text-muted">Country: Pakistan. International delivery is coming soon.</p>
+          {canSaveAddress && (
+            <label className="flex items-center gap-3 text-sm">
+              <input type="checkbox" name="save_address" defaultChecked={!prefill.line_1} className="h-4 w-4 accent-ink" />
+              Save this address for next time
+            </label>
+          )}
         </section>
 
         <section aria-labelledby="payment-heading" className="space-y-4">
