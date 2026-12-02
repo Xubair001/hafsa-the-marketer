@@ -10,6 +10,7 @@ import { ApiRequestError } from "@/lib/api-browser";
 import { formatPrice } from "@/lib/format-price";
 
 import type { ProductVariant } from "../types";
+import { IS_PREVIEW } from "@/lib/config";
 
 type PurchasePanelProps = { variants: ProductVariant[]; productId: string; productName: string };
 
@@ -84,8 +85,8 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
         {!firstAvailable && <p className="mt-3 text-sm text-muted">This piece is currently sold out.</p>}
       </fieldset>
 
-      <Button onClick={handleAdd} disabled={!selected} isLoading={isAdding} size="lg" fullWidth>
-        {isAdding ? "Adding..." : firstAvailable ? "Add to bag" : "Sold out"}
+      <Button onClick={handleAdd} disabled={!selected || IS_PREVIEW} isLoading={isAdding} size="lg" fullWidth>
+        {IS_PREVIEW ? "Bag opens at launch" : isAdding ? "Adding..." : firstAvailable ? "Add to bag" : "Sold out"}
       </Button>
 
       <WishlistButton productId={productId} productName={productName} variant="inline" />

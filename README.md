@@ -83,6 +83,16 @@ Dependency updates arrive as pull requests from Dependabot ([`.github/dependabot
 1. **Settings > Branches > Add rule** for `main`: require a pull request, and require the status checks **API**, **Website** and **Browser tests (desktop)** / **(phone)** to pass before merging.
 2. **Settings > Actions > General**: keep "Workflow permissions" on read-only.
 
+## Preview site (GitHub Pages)
+
+[`.github/workflows/pages.yml`](.github/workflows/pages.yml) publishes a read-only copy of the shop to GitHub Pages **every time `dev` changes** (and on demand from the Actions tab).
+Open it at `https://<owner>.github.io/<repository>/`; the exact address is shown on the finished run.
+
+GitHub Pages hosts static files only, so the workflow builds the demo shop, saves every page as a file (`frontend/scripts/preview/snapshot.mjs`) and uploads that.
+You can browse categories, scroll the lists and open every piece. The bag, checkout, accounts, search, filters and admin need the live servers, so the preview switches them off and says so.
+
+One-time setup in GitHub: **Settings > Pages > Source: GitHub Actions**, and under **Settings > Environments > github-pages** allow the `dev` branch to deploy.
+
 ## How the pieces fit
 
 - The website calls the API through its own address (`/api/v1/...`), so login cookies stay first-party.

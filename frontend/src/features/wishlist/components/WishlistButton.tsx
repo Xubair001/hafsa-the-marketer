@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { IconButton } from "@/components/ui/Button";
 import { HeartIcon } from "@/components/ui/icons";
+import { IS_PREVIEW } from "@/lib/config";
 
 import { toggleWishlist, useWishlist } from "../wishlist-store";
 
@@ -14,7 +15,12 @@ type WishlistButtonProps = {
   variant?: "card" | "inline";
 };
 
-export function WishlistButton({ productId, productName, variant = "card" }: WishlistButtonProps) {
+/** The preview has no accounts or API, so there is nothing to save to. */
+export function WishlistButton(props: WishlistButtonProps) {
+  return IS_PREVIEW ? null : <LiveWishlistButton {...props} />;
+}
+
+function LiveWishlistButton({ productId, productName, variant = "card" }: WishlistButtonProps) {
   const { ids } = useWishlist();
   const [error, setError] = useState<string>();
   const isSaved = ids.has(productId);

@@ -5,7 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { WishlistCount } from "@/features/wishlist/components/WishlistCount";
 import { CartCount } from "@/features/cart/components/CartCount";
 import { getCategoryTree } from "@/features/catalog/api/get-category-tree";
-import { SITE_NAME } from "@/lib/config";
+import { IS_PREVIEW, SITE_NAME } from "@/lib/config";
 
 import { CategoryNav } from "./CategoryNav";
 import { MobileMenu } from "./MobileMenu";
@@ -21,9 +21,11 @@ export async function SiteHeader() {
         <div className="grid grid-cols-[1fr_auto_1fr] items-center py-3 lg:py-5">
           <div className="flex items-center">
             <MobileMenu categories={categories} />
-            <Link href="/search" aria-label="Search" className={`${ICON_LINK_CLASSES} hidden lg:block`}>
-              <SearchIcon />
-            </Link>
+            {!IS_PREVIEW && (
+              <Link href="/search" aria-label="Search" className={`${ICON_LINK_CLASSES} hidden lg:block`}>
+                <SearchIcon />
+              </Link>
+            )}
           </div>
 
           <Link href="/" className="text-center" aria-label={`${SITE_NAME} home`}>
@@ -32,6 +34,8 @@ export async function SiteHeader() {
           </Link>
 
           <div className="flex items-center justify-end gap-3 sm:gap-4">
+            {!IS_PREVIEW && (
+              <>
             <Link href="/search" aria-label="Search" className={`${ICON_LINK_CLASSES} lg:hidden`}>
               <SearchIcon />
             </Link>
@@ -46,6 +50,8 @@ export async function SiteHeader() {
               <BagIcon />
               <CartCount />
             </Link>
+              </>
+            )}
           </div>
         </div>
         <CategoryNav categories={categories} />

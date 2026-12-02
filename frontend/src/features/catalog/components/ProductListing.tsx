@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { IS_PREVIEW } from "@/lib/config";
 import { getFacets } from "../api/get-facets";
 import { getProducts } from "../api/get-products";
 import { clearFilters, hasRefinements, listingHref, toApiQuery, type ListingState } from "../lib/listing-state";
@@ -30,19 +31,21 @@ export async function ProductListing({ basePath, state, category }: ProductListi
   const activeCount = state.sizes.length + (state.minPrice !== undefined || state.maxPrice !== undefined ? 1 : 0) + (state.inStock ? 1 : 0);
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[15rem_1fr] lg:gap-12">
-      <aside aria-label="Filters">
-        <FiltersDisclosure activeCount={activeCount}>
-          <FilterForm basePath={basePath} state={state} facets={facets} />
-        </FiltersDisclosure>
-      </aside>
+    <div className={IS_PREVIEW ? "" : "grid gap-8 lg:grid-cols-[15rem_1fr] lg:gap-12"}>
+      {!IS_PREVIEW && (
+        <aside aria-label="Filters">
+          <FiltersDisclosure activeCount={activeCount}>
+            <FilterForm basePath={basePath} state={state} facets={facets} />
+          </FiltersDisclosure>
+        </aside>
+      )}
 
       <section aria-label="Results">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <p role="status" className="text-sm text-muted">
             {products.count} {products.count === 1 ? "piece" : "pieces"}
           </p>
-          <SortSelect formId={FILTER_FORM_ID} value={state.sort ?? ""} options={sortOptions} />
+          {!IS_PREVIEW && <SortSelect formId={FILTER_FORM_ID} value={state.sort ?? ""} options={sortOptions} />}
         </div>
 
         <ActiveFilters basePath={basePath} state={state} />

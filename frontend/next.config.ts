@@ -2,13 +2,18 @@ import type { NextConfig } from "next";
 
 const backendUrl = new URL(process.env.BACKEND_URL ?? "http://localhost:8010");
 
+const isPreview = process.env.NEXT_PUBLIC_PREVIEW === "true";
+
 const nextConfig: NextConfig = {
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   cacheComponents: true,
   partialPrefetching: true,
   // Django API URLs end with a slash. Without this, Next redirects /api/v1/x/ to /api/v1/x
   // and Django redirects it back, which loops forever.
   skipTrailingSlashRedirect: true,
   images: {
+    // Static hosting has no image optimiser; the preview serves the stored photos as they are.
+    unoptimized: isPreview,
     // The local API runs on localhost; Next blocks private IPs unless told otherwise.
     // Development, and CI test runs of the production build (ALLOW_LOCAL_IMAGES): never real production,
     // where images come from a public CDN hostname.
