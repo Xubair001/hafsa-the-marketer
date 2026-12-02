@@ -41,3 +41,33 @@ export type ProductQuery = {
   page?: number;
   page_size?: number;
 };
+
+export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";
+
+export type ProductImage = {
+  id: number;
+  image: string;
+  alt_text: string;
+  position: number;
+};
+
+export type ProductVariant = {
+  id: number;
+  sku: string;
+  size: string;
+  price_minor: number;
+  compare_at_price_minor: number | null;
+  currency: string;
+  stock_status: StockStatus;
+  max_quantity: number;
+};
+
+export type ProductDetail = ProductListItem & {
+  description: string;
+  fabric: string;
+  care_instructions: string;
+  seo_title: string;
+  seo_description: string;
+  images: ProductImage[];
+  variants: ProductVariant[];
+};

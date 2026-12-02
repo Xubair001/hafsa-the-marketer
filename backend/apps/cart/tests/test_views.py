@@ -39,6 +39,15 @@ def test_new_visitor_has_an_empty_bag(api_client):
     assert response.json()["subtotal_minor"] == 0
 
 
+def test_looking_at_an_empty_bag_creates_no_session_or_cart(api_client):
+    from apps.cart.models import Cart
+
+    api_client.get(reverse("api_v1:cart:detail"))
+
+    assert Cart.objects.count() == 0
+    assert "sessionid" not in api_client.cookies
+
+
 def test_guest_can_add_and_the_bag_remembers_it(api_client, variant):
     created = _add(api_client, variant, 2)
 

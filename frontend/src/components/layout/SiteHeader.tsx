@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import { BagIcon, HeartIcon, SearchIcon, UserIcon } from "@/components/ui/icons";
 import { Container } from "@/components/ui/Container";
+import { CartCount } from "@/features/cart/components/CartCount";
 import { getCategoryTree } from "@/features/catalog/api/get-category-tree";
 import { SITE_NAME } from "@/lib/config";
 
@@ -39,8 +40,9 @@ export async function SiteHeader() {
             <Link href="/wishlist" aria-label="Wishlist" className={`${ICON_LINK_CLASSES} hidden sm:block`}>
               <HeartIcon />
             </Link>
-            <Link href="/cart" aria-label="Shopping bag" className={ICON_LINK_CLASSES}>
+            <Link href="/cart" aria-label="Shopping bag" className={`${ICON_LINK_CLASSES} relative`}>
               <BagIcon />
+              <CartCount />
             </Link>
           </div>
         </div>

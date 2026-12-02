@@ -52,15 +52,25 @@ async function toRequestError(response: Response): Promise<ApiRequestError> {
   );
 }
 
-/** POST JSON to the API. Resolves with the parsed body (or undefined for 204). */
-export async function apiPost<T>(path: string, body?: unknown): Promise<T | undefined> {
-  const csrfToken = await ensureCsrfToken();
+type Method = "GET" | "POST" | "PATCH" | "DELETE";
+
+/** Calls the API from the browser. Writes carry Django's CSRF token. Resolves with the parsed body. */
+export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  if (method !== "GET") headers["X-CSRFToken"] = await ensureCsrfToken();
+
   const response = await fetch(`${API_PREFIX}${path}`, {
-    method: "POST",
+    method,
     credentials: "same-origin",
-    headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+    headers,
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) throw await toRequestError(response);
-  return response.status === 204 ? undefined : ((await response.json()) as T);
+  return (response.status === 204 ? undefined : await response.json()) as T;
 }
+
+export const apiGet = <T>(path: string) => apiRequest<T>("GET", path);
+export const apiPost = <T>(path: string, body?: unknown) => apiRequest<T>("POST", path, body);
+export const apiPatch = <T>(path: string, body?: unknown) => apiRequest<T>("PATCH", path, body);
+export const apiDelete = <T>(path: string) => apiRequest<T>("DELETE", path);

@@ -42,6 +42,7 @@ class CsrfTokenView(APIView):
 
 class RegisterView(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = "auth"
 
     @extend_schema(request=RegisterInputSerializer, responses={201: UserOutputSerializer})
     def post(self, request: Request) -> Response:
@@ -54,6 +55,7 @@ class RegisterView(APIView):
 
 class LoginView(APIView):
     permission_classes = [AllowAny]
+    throttle_scope = "auth"
 
     @extend_schema(request=LoginInputSerializer, responses={200: UserOutputSerializer})
     def post(self, request: Request) -> Response:

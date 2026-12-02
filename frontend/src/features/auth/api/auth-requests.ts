@@ -6,11 +6,11 @@ export type LoginInput = { email: string; password: string };
 export type RegisterInput = { email: string; password: string; full_name?: string };
 
 export async function login(input: LoginInput): Promise<User> {
-  return (await apiPost<User>("/auth/login/", input)) as User;
+  return apiPost<User>("/auth/login/", input);
 }
 
 export async function register(input: RegisterInput): Promise<User> {
-  return (await apiPost<User>("/auth/register/", input)) as User;
+  return apiPost<User>("/auth/register/", input);
 }
 
 export async function logout(): Promise<void> {

@@ -24,7 +24,7 @@ class CartLine:
 
 @dataclass(frozen=True)
 class CartSummary:
-    cart: Cart
+    cart: Cart | None
     lines: list[CartLine] = field(default_factory=list)
     currency: str = "PKR"
 
@@ -49,8 +49,10 @@ def get_cart_for_session(*, session_key: str) -> Cart | None:
     return Cart.objects.filter(session_key=session_key).first()
 
 
-def build_cart_summary(*, cart: Cart) -> CartSummary:
-    """Cart lines with live prices and stock, ready to display."""
+def build_cart_summary(*, cart: Cart | None) -> CartSummary:
+    """Cart lines with live prices and stock, ready to display. No cart means an empty bag."""
+    if cart is None:
+        return CartSummary(cart=None)
     items = list(
         CartItem.objects.filter(cart=cart)
         .select_related("variant", "variant__product")

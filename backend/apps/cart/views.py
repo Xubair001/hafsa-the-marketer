@@ -12,8 +12,17 @@ from .models import Cart
 from .serializers import AddItemInputSerializer, CartSerializer, UpdateItemInputSerializer
 
 
+def find_cart(request: Request) -> Cart | None:
+    """The visitor's existing cart, if any. Never creates a cart or a session (safe for GET)."""
+    if request.user.is_authenticated:
+        return selectors.get_cart_for_user(user=request.user)
+    if request.session.session_key:
+        return selectors.get_cart_for_session(session_key=request.session.session_key)
+    return None
+
+
 def resolve_cart(request: Request) -> Cart:
-    """The signed-in customer's cart, or the guest cart tied to this browser session."""
+    """The visitor's cart, created on first use. Only call this when something is being added."""
     if request.user.is_authenticated:
         return services.get_or_create_cart(user=request.user)
     if not request.session.session_key:
@@ -33,7 +42,8 @@ class CartView(APIView):
 
     @extend_schema(responses={200: CartSerializer})
     def get(self, request: Request) -> Response:
-        return cart_response(request, resolve_cart(request))
+        # Reading the bag must not create sessions or database rows: bots and prefetches hit it too.
+        return cart_response(request, find_cart(request))
 
 
 class CartItemListView(APIView):

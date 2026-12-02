@@ -114,3 +114,20 @@ def test_address_crud_flow(api_client):
 
     deleted = api_client.delete(reverse("api_v1:accounts:address-detail", args=[address_id]))
     assert deleted.status_code == 204
+
+
+def test_repeated_sign_in_attempts_are_rate_limited(api_client, monkeypatch):
+    from django.core.cache import cache
+    from rest_framework.throttling import ScopedRateThrottle
+
+    monkeypatch.setattr(ScopedRateThrottle, "THROTTLE_RATES", {"auth": "3/min"})
+    cache.clear()
+    make_user()
+    attempt = {"email": "customer@example.com", "password": "wrong-password"}
+
+    statuses = [
+        api_client.post(reverse("api_v1:accounts:login"), attempt, format="json").status_code
+        for _ in range(5)
+    ]
+
+    assert statuses == [400, 400, 400, 429, 429]

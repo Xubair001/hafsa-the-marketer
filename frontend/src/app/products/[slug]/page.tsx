@@ -1,0 +1,120 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { Container } from "@/components/ui/Container";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { getProduct } from "@/features/catalog/api/get-product";
+import { ProductGallery } from "@/features/catalog/components/ProductGallery";
+import { PurchasePanel } from "@/features/catalog/components/PurchasePanel";
+import type { ProductDetail } from "@/features/catalog/types";
+
+export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) return { title: "Product not found" };
+
+  return {
+    title: product.seo_title || `${product.name} (${product.code})`,
+    description: product.seo_description || product.description.slice(0, 160),
+    openGraph: { images: product.cover_image ? [product.cover_image] : undefined },
+  };
+}
+
+export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
+  return (
+    <Container className="py-10 lg:py-14">
+      <Suspense fallback={<Skeleton className="aspect-[3/4] max-w-xl" />}>
+        <ProductContent params={params} />
+      </Suspense>
+    </Container>
+  );
+}
+
+async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "params">) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) notFound();
+
+  return (
+    <>
+      <ProductJsonLd product={product} />
+      <nav aria-label="Breadcrumb" className="mb-8 text-xs uppercase tracking-[0.18em] text-muted">
+        <Link href="/" className="hover:text-ink">Home</Link>
+        <span aria-hidden> / </span>
+        <Link href={`/collections/${product.category.slug}`} className="hover:text-ink">
+          {product.category.name}
+        </Link>
+      </nav>
+
+      <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
+        <ProductGallery images={product.images} productName={product.name} />
+
+        <div className="lg:sticky lg:top-40 lg:self-start">
+          <p className="mb-2 text-xs uppercase tracking-[0.25em] text-accent-strong">{product.code}</p>
+          <h1 className="mb-6 text-4xl sm:text-5xl">{product.name}</h1>
+          <PurchasePanel variants={product.variants} />
+
+          <div className="mt-10 divide-y divide-line border-y border-line">
+            <DetailSection title="Description">
+              <p>{product.description}</p>
+              {product.fabric && <p className="mt-2 text-muted">Fabric: {product.fabric}</p>}
+            </DetailSection>
+            {product.care_instructions && (
+              <DetailSection title="Care guide">
+                <p>{product.care_instructions}</p>
+              </DetailSection>
+            )}
+            <DetailSection title="Shipping and exchange">
+              <p>
+                Free shipping across Pakistan. Exchanges are accepted within 24 hours of delivery for damaged or
+                wrong-size items.
+              </p>
+            </DetailSection>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function DetailSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <details className="group py-4" open={title === "Description"}>
+      <summary className="flex cursor-pointer list-none items-center justify-between text-xs font-medium uppercase tracking-[0.18em]">
+        {title}
+        <span aria-hidden className="text-lg transition-transform group-open:rotate-45">+</span>
+      </summary>
+      <div className="pt-3 text-sm leading-relaxed">{children}</div>
+    </details>
+  );
+}
+
+/** Structured data so search engines can show price and availability. */
+function ProductJsonLd({ product }: { product: ProductDetail }) {
+  const prices = product.variants.map((variant) => variant.price_minor / 100);
+  const inStock = product.variants.some((variant) => variant.stock_status !== "out_of_stock");
+  const data = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    sku: product.code,
+    description: product.description,
+    image: product.images.map((image) => image.image),
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: product.variants[0]?.currency ?? "PKR",
+      lowPrice: Math.min(...prices),
+      highPrice: Math.max(...prices),
+      availability: inStock ? "https://schema.org/InStock" : "https://schema.org/OutOfStock",
+    },
+  };
+  // "<" is escaped so product text can never close the script tag.
+  return (
+    <script
+      type="application/ld+json"
+      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }}
+    />
+  );
+}

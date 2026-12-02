@@ -106,8 +106,17 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_CLASSES": [
         "rest_framework.throttling.AnonRateThrottle",
         "rest_framework.throttling.UserRateThrottle",
+        "rest_framework.throttling.ScopedRateThrottle",
     ],
-    "DEFAULT_THROTTLE_RATES": {"anon": "120/min", "user": "600/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "120/min",
+        "user": "600/min",
+        # Sign-in and sign-up: strict, to slow down password guessing.
+        "auth": "20/min",
+    },
+    # How many reverse proxies sit in front of Django (for example Cloudflare + a load balancer).
+    # Needed so rate limits see each customer's real address instead of the proxy's.
+    "NUM_PROXIES": env.int("API_NUM_PROXIES", default=0),
     "EXCEPTION_HANDLER": "apps.core.exceptions.api_exception_handler",
 }
 
