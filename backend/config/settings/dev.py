@@ -7,5 +7,13 @@ EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
 # Development and tests make many requests from one address; keep limits out of the way.
 REST_FRAMEWORK = {
     **REST_FRAMEWORK,  # noqa: F405
-    "DEFAULT_THROTTLE_RATES": {"anon": "100000/min", "user": "100000/min", "auth": "100000/min"},
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "100000/min",
+        "user": "100000/min",
+        "auth": "100000/min",
+        "checkout": "100000/min",
+    },
 }
+
+# No worker is running locally, so background tasks (such as order emails) run inline.
+CELERY_TASK_ALWAYS_EAGER = True

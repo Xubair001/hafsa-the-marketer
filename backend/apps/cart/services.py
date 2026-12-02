@@ -82,6 +82,11 @@ def remove_item(*, cart: Cart, item_id: int) -> None:
     _get_item(cart=cart, item_id=item_id).delete()
 
 
+def get_locked_cart(*, cart_id: int) -> Cart:
+    """Lock a cart row until the surrounding transaction ends. Call inside transaction.atomic."""
+    return Cart.objects.select_for_update().get(pk=cart_id)
+
+
 def clear_cart(*, cart: Cart) -> None:
     cart.items.all().delete()
 

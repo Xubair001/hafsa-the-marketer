@@ -34,6 +34,7 @@ INSTALLED_APPS = [
     "apps.catalog",
     "apps.inventory",
     "apps.cart",
+    "apps.orders",
 ]
 
 MIDDLEWARE = [
@@ -113,6 +114,8 @@ REST_FRAMEWORK = {
         "user": "600/min",
         # Sign-in and sign-up: strict, to slow down password guessing.
         "auth": "20/min",
+        # Placing orders and listing them: generous for real shoppers, firm against abuse.
+        "checkout": "30/min",
     },
     # How many reverse proxies sit in front of Django (for example Cloudflare + a load balancer).
     # Needed so rate limits see each customer's real address instead of the proxy's.
