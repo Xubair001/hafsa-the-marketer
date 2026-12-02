@@ -13,6 +13,9 @@ export default defineConfig({
   globalTeardown: "./e2e/global-teardown.ts",
   fullyParallel: false,
   workers: 1,
+  // Shared CI machines are slower than a laptop: allow more time before calling something broken.
+  timeout: isCI ? 45_000 : 30_000,
+  expect: { timeout: isCI ? 10_000 : 5_000 },
   forbidOnly: isCI, // a stray test.only must never silently skip the rest of the suite
   retries: isCI ? 1 : 0, // one retry in CI absorbs a rare slow-machine hiccup without hiding real failures
   reporter: isCI ? [["list"], ["html", { open: "never" }]] : [["list"]],

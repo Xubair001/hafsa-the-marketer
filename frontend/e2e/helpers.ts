@@ -115,8 +115,9 @@ export async function placeGuestOrder(page: Page, productSlug: string): Promise<
   await page.getByLabel("City", { exact: true }).fill("Faisalabad");
   await page.getByRole("button", { name: "Place order" }).click();
   await expect(page).toHaveURL(/\/orders\//);
-  const text = await page.getByRole("main").innerText();
-  const number = text.match(/HM-\d{6}/)?.[0];
+  // The confirmation streams in after the address changes: wait for it before reading the number.
+  await expect(page.getByRole("heading", { name: "Your order is received" })).toBeVisible();
+  const number = (await page.getByRole("main").innerText()).match(/HM-\d{6}/)?.[0];
   if (!number) throw new Error("Could not read the order number from the confirmation page.");
   return number;
 }
