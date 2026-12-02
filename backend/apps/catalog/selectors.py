@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass, field
 
-from django.db.models import Min, Prefetch, Q, QuerySet
+from django.db.models import Count, Max, Min, Prefetch, Q, QuerySet
 
-from .enums import ProductStatus
+from .enums import ProductStatus, VariantSize
 from .models import Category, Product, ProductImage, ProductVariant
 
 
@@ -80,3 +80,37 @@ def get_category_with_descendant_ids(*, slug: str) -> list[int]:
         frontier = [c.pk for c in nodes.values() if c.parent_id in frontier]
         found.extend(frontier)
     return found
+
+
+def get_filter_facets(*, category_slug: str | None = None) -> dict:
+    """What a shopper can filter by in this part of the shop: sizes, price range and fabrics.
+
+    Only live products and sizes are counted, so a filter option never leads to an empty page.
+    """
+    products = Product.objects.filter(status=ProductStatus.ACTIVE, category__is_active=True)
+    if category_slug:
+        products = products.filter(
+            category_id__in=get_category_with_descendant_ids(slug=category_slug)
+        )
+    variants = ProductVariant.objects.filter(is_active=True, product__in=products)
+
+    size_counts = dict(variants.values_list("size").annotate(count=Count("product", distinct=True)))
+    sizes = [
+        {"value": value, "label": label, "count": size_counts[value]}
+        for value, label in VariantSize.choices
+        if value in size_counts
+    ]
+    prices = variants.aggregate(minimum=Min("price_minor"), maximum=Max("price_minor"))
+    fabrics = list(
+        products.exclude(fabric="")
+        .values("fabric")
+        .annotate(count=Count("id"))
+        .order_by("-count", "fabric")
+        .values("fabric", "count")
+    )
+    return {
+        "sizes": sizes,
+        "price": {"min_minor": prices["minimum"], "max_minor": prices["maximum"]},
+        "fabrics": [{"value": row["fabric"], "count": row["count"]} for row in fabrics],
+        "product_count": products.count(),
+    }

@@ -38,3 +38,14 @@ def get_stock_snapshots(*, variant_ids: Iterable[int]) -> dict[int, dict[str, in
     return {
         row["variant_id"]: {"on_hand": row["on_hand"], "reserved": row["reserved"]} for row in rows
     }
+
+
+def list_in_stock_variant_ids() -> QuerySet:
+    """A subquery of variant ids that have at least one unit available to buy."""
+    return (
+        StockLevel.objects.filter(location__is_active=True)
+        .values("variant_id")
+        .annotate(available=Sum(F("quantity_on_hand") - F("quantity_reserved")))
+        .filter(available__gt=0)
+        .values("variant_id")
+    )

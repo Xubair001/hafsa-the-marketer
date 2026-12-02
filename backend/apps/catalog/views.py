@@ -41,6 +41,17 @@ class ProductDetailView(APIView):
         return Response(ProductDetailSerializer(product, context=context).data)
 
 
+class ProductFacetsView(APIView):
+    """The filter options available for a category (or the whole shop)."""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        category = request.query_params.get("category") or None
+        return Response(selectors.get_filter_facets(category_slug=category))
+
+
 class CategoryTreeView(APIView):
     permission_classes = [AllowAny]
 
