@@ -15,21 +15,27 @@ const FOOTER_PAGES = [
 test.describe("information pages", () => {
   for (const { link, path, heading } of FOOTER_PAGES) {
     test(`the footer link "${link}" opens a real page`, async ({ page }) => {
+      // Regression: a background request for the page used to return 404 on a freshly started
+      // production server, which could flash an error screen on a visitor's first click.
+      const failedRequests: string[] = [];
+      page.on("response", (response) => {
+        if (response.status() >= 400) failedRequests.push(`${response.status()} ${response.url()}`);
+      });
       await page.goto("/");
 
       await page.getByRole("contentinfo").getByRole("link", { name: link, exact: true }).click();
 
       await expect(page).toHaveURL(new RegExp(`${path}$`));
       await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+      expect(failedRequests).toEqual([]);
     });
   }
 
   test("an unknown information page shows the not-found page", async ({ page }) => {
-    await page.goto("/pages/does-not-exist");
+    const response = await page.goto("/pages/does-not-exist");
 
+    expect(response?.status()).toBe(404); // a real 404, not just a page that looks like one
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
-    // Streamed pages keep a 200 status, so search engines are told to ignore the address instead.
-    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   });
 
   test("policy pages say what they promise and agree with the product page", async ({ page }) => {
