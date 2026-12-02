@@ -1,0 +1,229 @@
+name: CI
+
+# Runs on every push to main or dev and on every pull request into them.
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch: # lets you start it by hand from the Actions tab
+
+# A newer push to the same branch cancels the run that is still going for the old one.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# The workflow only reads the code. It cannot change anything in the repository.
+permissions:
+  contents: read
+
+env:
+  # Throwaway values that exist only inside the CI run. Real secrets never belong in this file.
+  DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+  REVALIDATE_SECRET: ci-only-revalidate-secret
+
+jobs:
+  backend:
+    name: API (lint, migrations, docs, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: hafsa
+          POSTGRES_USER: hafsa
+          POSTGRES_PASSWORD: hafsa
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hafsa -d hafsa"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgres://hafsa:hafsa@localhost:5432/hafsa
+      REDIS_URL: redis://localhost:6379/0
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/*.txt
+
+      - name: Install dependencies
+        run: pip install -r requirements/dev.txt
+
+      - name: Lint
+        run: ruff check .
+
+      - name: Formatting
+        run: ruff format --check .
+
+      - name: No model change is missing its migration
+        run: python manage.py makemigrations --check --dry-run
+
+      - name: Production settings pass Django's security checks
+        run: python manage.py check --deploy --fail-level WARNING
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_ALLOWED_HOSTS: example.com
+
+      - name: API documentation is complete and valid
+        run: python manage.py spectacular --validate --fail-on-warn --file /dev/null
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings.prod
+          DJANGO_ALLOWED_HOSTS: example.com
+
+      - name: Tests
+        run: pytest
+
+  website:
+    name: Website (types, lint)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate route types
+        run: pnpm exec next typegen
+
+      - name: Type check
+        run: pnpm exec tsc --noEmit
+
+      - name: Lint
+        run: pnpm exec eslint
+
+  browser:
+    name: Browser tests (${{ matrix.project }})
+    needs: [backend, website]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false # a failure on phones should not hide what happened on desktop
+      matrix:
+        project: [desktop, phone]
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: hafsa
+          POSTGRES_USER: hafsa
+          POSTGRES_PASSWORD: hafsa
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hafsa -d hafsa"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # API
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DATABASE_URL: postgres://hafsa:hafsa@localhost:5432/hafsa
+      REDIS_URL: redis://localhost:6379/0
+      CORS_ALLOWED_ORIGINS: http://localhost:3010
+      CSRF_TRUSTED_ORIGINS: http://localhost:3010
+      FRONTEND_URL: http://localhost:3010
+      # Website (production build, served the way real visitors get it)
+      BACKEND_URL: http://localhost:8010
+      NEXT_PUBLIC_SITE_URL: http://localhost:3010
+      ALLOW_LOCAL_IMAGES: "true" # test photos come from localhost, which Next blocks in real production
+      # Tests
+      E2E_PYTHON: python
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/*.txt
+
+      - name: Set up the API
+        working-directory: backend
+        run: |
+          pip install -r requirements/dev.txt
+          python manage.py migrate --noinput
+          # Seeded without the cache-refresh secret: the website is not running yet.
+          REVALIDATE_SECRET= python manage.py seed_demo_catalog
+
+      - name: Start the API
+        working-directory: backend
+        run: |
+          nohup python manage.py runserver 8010 --noreload > "$GITHUB_WORKSPACE/api.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8010/api/v1/health/ && exit 0
+            sleep 2
+          done
+          echo "The API did not become healthy in time" && cat "$GITHUB_WORKSPACE/api.log" && exit 1
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Build and start the website
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          nohup pnpm start > "$GITHUB_WORKSPACE/website.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:3010/ && exit 0
+            sleep 2
+          done
+          echo "The website did not start in time" && cat "$GITHUB_WORKSPACE/website.log" && exit 1
+
+      - name: Install Chrome for the tests
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps chrome
+
+      - name: Run the browser tests
+        working-directory: frontend
+        run: pnpm exec playwright test --project=${{ matrix.project }}
+
+      - name: Save the test report and logs
+        if: always() # also when tests fail: that is when they are needed most
+        uses: actions/upload-artifact@v4
+        with:
+          name: browser-${{ matrix.project }}-report
+          path: |
+            frontend/playwright-report
+            frontend/test-results
+            api.log
+            website.log
+          if-no-files-found: ignore
+          retention-days: 7

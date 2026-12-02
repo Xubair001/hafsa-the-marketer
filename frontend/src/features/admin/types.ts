@@ -1,0 +1,144 @@
+export type DashboardSummary = {
+  currency: string;
+  today: { orders: number; revenue_minor: number };
+  pending_orders: number;
+  open_messages: number;
+  low_stock: {
+    count: number;
+    items: { variant_id: number; product_id: number; product_code: string; product_name: string; size: string; available: number }[];
+  };
+  sales_last_7_days: { date: string; orders: number; revenue_minor: number }[];
+  top_products_30_days: { product_code: string; product_name: string; units: number; revenue_minor: number }[];
+  recent_orders: { id: number; number: string; recipient_name: string; status: string; status_label: string; total_minor: number; created_at: string }[];
+};
+
+export type AdminOrderListItem = {
+  id: number;
+  number: string;
+  status: string;
+  status_label: string;
+  payment_method_label: string;
+  payment_status: string;
+  recipient_name: string;
+  city: string;
+  currency: string;
+  total_minor: number;
+  created_at: string;
+  item_count: number;
+};
+
+export type AdminOrderDetail = AdminOrderListItem & {
+  public_id: string;
+  email: string;
+  phone_number: string;
+  line_1: string;
+  line_2: string;
+  state_or_province: string;
+  postal_code: string;
+  country_code: string;
+  subtotal_minor: number;
+  shipping_minor: number;
+  discount_minor: number;
+  customer_note: string;
+  items: { product_name: string; product_code: string; sku: string; size: string; quantity: number; unit_price_minor: number; line_total_minor: number }[];
+  history: { from_status: string; to_status: string; note: string; changed_by: string | null; created_at: string }[];
+  allowed_next_statuses: { value: string; label: string }[];
+};
+
+export type Paginated<T> = { count: number; next: string | null; previous: string | null; results: T[] };
+
+export const ORDER_STATUSES = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "packed", label: "Packed" },
+  { value: "shipped", label: "Shipped" },
+  { value: "delivered", label: "Delivered" },
+  { value: "cancelled", label: "Cancelled" },
+  { value: "returned", label: "Returned" },
+] as const;
+
+export type AdminCategory = {
+  id: number;
+  name: string;
+  slug: string;
+  parent: number | null;
+  parent_name: string | null;
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+  image: string | null;
+  product_count: number;
+};
+
+export type AdminVariant = {
+  id: number;
+  sku: string;
+  size: string;
+  price_minor: number;
+  compare_at_price_minor: number | null;
+  currency: string;
+  is_active: boolean;
+  on_hand: number;
+  reserved: number;
+  available: number;
+};
+
+export type AdminImage = { id: number; image: string; alt_text: string; position: number };
+
+export type AdminProductListItem = {
+  id: number;
+  code: string;
+  name: string;
+  slug: string;
+  status: string;
+  is_featured: boolean;
+  category_name: string;
+  cover_image: string | null;
+  starting_price_minor: number | null;
+  available_units: number;
+  variant_count: number;
+  created_at: string;
+};
+
+export type AdminProductDetail = {
+  id: number;
+  code: string;
+  name: string;
+  slug: string;
+  category: number;
+  category_name: string;
+  description: string;
+  fabric: string;
+  care_instructions: string;
+  status: "draft" | "active" | "archived";
+  is_featured: boolean;
+  seo_title: string;
+  seo_description: string;
+  created_at: string;
+  updated_at: string;
+  images: AdminImage[];
+  variants: AdminVariant[];
+};
+
+export const SIZE_OPTIONS = [
+  { value: "UNSTITCHED", label: "Unstitched" },
+  { value: "XS", label: "XS" },
+  { value: "S", label: "S" },
+  { value: "M", label: "M" },
+  { value: "L", label: "L" },
+  { value: "XL", label: "XL" },
+  { value: "XXL", label: "XXL" },
+  { value: "FREE", label: "Free size" },
+] as const;
+
+export type AdminMessage = {
+  id: number;
+  name: string;
+  email: string;
+  phone_number: string;
+  message: string;
+  is_resolved: boolean;
+  resolved_at: string | null;
+  resolved_by_email: string | null;
+  created_at: string;
+};

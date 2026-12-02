@@ -1,0 +1,87 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { PASSWORD, uniqueEmail } from "./helpers";
+
+async function register(page: Page, email: string, fullName = "Test Customer") {
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill(fullName);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+}
+
+test.describe("authentication", () => {
+  test("a visitor can create an account and lands on their account page", async ({ page }) => {
+    const email = uniqueEmail();
+
+    await register(page, email, "Hafsa Customer");
+
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByRole("heading", { name: "Hello, Hafsa Customer" })).toBeVisible();
+    await expect(page.getByText(email)).toBeVisible();
+  });
+
+  test("signing out ends the session and protects the account page", async ({ page }) => {
+    await register(page, uniqueEmail());
+    await expect(page).toHaveURL(/\/account$/);
+
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("/");
+
+    await page.goto("/account");
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("an existing customer can sign in again", async ({ page, context }) => {
+    const email = uniqueEmail();
+    await register(page, email);
+    await expect(page).toHaveURL(/\/account$/);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL("/");
+    await context.clearCookies();
+
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+
+    await expect(page).toHaveURL(/\/account$/);
+    await expect(page.getByText(email)).toBeVisible();
+  });
+
+  test("a wrong password shows a clear error and stays on the sign-in page", async ({ page }) => {
+    const email = uniqueEmail();
+    await register(page, email);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await page.goto("/login");
+
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill("not-the-password");
+    await page.getByRole("button", { name: "Sign in" }).click();
+
+    await expect(page.locator("form").getByRole("alert")).toContainText("Email or password is incorrect");
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("a weak password is rejected with a message next to the field", async ({ page }) => {
+    await page.goto("/register");
+    await page.getByLabel("Email").fill(uniqueEmail());
+    await page.getByLabel("Password").fill("12345678");
+    await page.getByRole("button", { name: "Create account" }).click();
+
+    await expect(page.locator("form").getByRole("alert")).toBeVisible();
+    await expect(page).toHaveURL(/\/register$/);
+  });
+
+  test("registering an email that is already taken is refused", async ({ page, context }) => {
+    const email = uniqueEmail();
+    await register(page, email);
+    await expect(page).toHaveURL(/\/account$/);
+    await context.clearCookies();
+
+    await register(page, email);
+
+    await expect(page.locator("form").getByRole("alert")).toContainText("already exists");
+    await expect(page).toHaveURL(/\/register$/);
+  });
+});

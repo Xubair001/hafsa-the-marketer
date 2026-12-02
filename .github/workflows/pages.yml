@@ -1,0 +1,140 @@
+name: Preview site
+
+# Publishes a read-only copy of the shop on GitHub Pages every time dev changes.
+# GitHub Pages can only host static files, so this is a frozen snapshot built from the demo data:
+# you can browse everything, but the bag, checkout, accounts and admin need the live servers.
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch: # lets you publish by hand from the Actions tab
+
+# Only the newest publish matters; do not stop one that is already uploading.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKLMNOPQRSTUVWXYZ
+  REVALIDATE_SECRET: ci-only-revalidate-secret
+
+jobs:
+  build:
+    name: Build the preview
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: hafsa
+          POSTGRES_USER: hafsa
+          POSTGRES_PASSWORD: hafsa
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hafsa -d hafsa"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.dev
+      DATABASE_URL: postgres://hafsa:hafsa@localhost:5432/hafsa
+      REDIS_URL: redis://localhost:6379/0
+      BACKEND_URL: http://localhost:8010
+      # The preview lives at https://<owner>.github.io/<repository>/
+      NEXT_PUBLIC_PREVIEW: "true"
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      ALLOW_LOCAL_IMAGES: "true"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Work out the public address
+        run: |
+          owner="$(echo "$GITHUB_REPOSITORY_OWNER" | tr '[:upper:]' '[:lower:]')"
+          echo "NEXT_PUBLIC_SITE_URL=https://${owner}.github.io/${{ github.event.repository.name }}" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/*.txt
+
+      - name: Fill the demo shop
+        working-directory: backend
+        run: |
+          pip install -r requirements/dev.txt
+          python manage.py migrate --noinput
+          REVALIDATE_SECRET= python manage.py seed_demo_catalog
+
+      - name: Start the API
+        working-directory: backend
+        run: |
+          nohup python manage.py runserver 8010 --noreload > "$GITHUB_WORKSPACE/api.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf http://localhost:8010/api/v1/health/ && exit 0
+            sleep 2
+          done
+          echo "The API did not become healthy in time" && cat "$GITHUB_WORKSPACE/api.log" && exit 1
+
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Build and start the website
+        working-directory: frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm build
+          nohup pnpm start > "$GITHUB_WORKSPACE/website.log" 2>&1 &
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null "http://localhost:3010${NEXT_PUBLIC_BASE_PATH}" && exit 0
+            sleep 2
+          done
+          echo "The website did not start in time" && cat "$GITHUB_WORKSPACE/website.log" && exit 1
+
+      - name: Save every page as a file
+        working-directory: frontend
+        env:
+          PREVIEW_WEBSITE_URL: http://localhost:3010
+        run: node scripts/preview/snapshot.mjs
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend/preview-out
+
+      - name: Save logs when something failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-logs
+          path: |
+            api.log
+            website.log
+          if-no-files-found: ignore
+          retention-days: 7
+
+  deploy:
+    name: Publish on GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # publish the files
+      id-token: write # prove the publish comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

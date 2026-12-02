@@ -1,0 +1,180 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens for Hafsa - The Marketer: warm cream, quiet, photo-led.
+ * Defined once here; components use the generated utilities (bg-surface, text-ink, ...).
+ */
+@theme {
+  --color-canvas: #faf6ee;
+  --color-surface: #f3ecdd;
+  --color-line: #e6dcc8;
+  --color-ink: #2b2622;
+  --color-muted: #6f6458; /* AA contrast on canvas and surface */
+  --color-accent: #a9814f; /* decorative: rules, icons, hover underline */
+  --color-accent-strong: #84612f; /* accent used for text and links (AA) */
+  --color-success: #4f7a52;
+  --color-danger: #a4473b;
+
+  --font-display: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  --radius-card: 0.25rem;
+  --shadow-lift: 0 8px 24px -12px rgb(43 38 34 / 0.25);
+  --shadow-soft: 0 2px 10px -4px rgb(43 38 34 / 0.18);
+
+  /* One easing and speed for every hover, press and reveal, so the whole site feels the same. */
+  --ease-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    scroll-behavior: smooth;
+    /* The header is sticky. Without this, navigating (or jumping to an anchor) scrolls the page
+       content underneath it. Matches the header height: compact on phones, taller on desktop. */
+    scroll-padding-top: 4.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: 9rem;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    line-height: 1.15;
+    /* Cormorant's default figures are old-style (they look like "oooo9o"). Use lining
+       figures so order numbers and prices are easy to read. */
+    font-variant-numeric: lining-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-strong);
+    outline-offset: 3px;
+  }
+
+  /*
+   * Tailwind's reset turns every button back into an arrow cursor. Anything a visitor can press
+   * should show the hand; anything that is switched off should say so.
+   */
+  button,
+  [role="button"],
+  [role="switch"],
+  summary,
+  select,
+  label[for],
+  label:has(input[type="checkbox"]),
+  label:has(input[type="radio"]),
+  input[type="checkbox"],
+  input[type="radio"],
+  input[type="submit"],
+  input[type="file"],
+  input[type="file"]::file-selector-button {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"],
+  input:disabled,
+  select:disabled,
+  label:has(input:disabled) {
+    cursor: not-allowed;
+  }
+
+  /* No grey flash on tap, and no 300ms wait or accidental zoom on double-tap. */
+  a,
+  button,
+  summary,
+  label,
+  select {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* The same quick, soft transition on every interactive thing. */
+  a,
+  button,
+  summary,
+  input,
+  select,
+  textarea {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform;
+    transition-duration: 200ms;
+    transition-timing-function: var(--ease-soft);
+  }
+
+  /* A custom arrow for selects (the browser's own looks out of place), shared by every select. */
+  select {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8' fill='none' stroke='%232b2622' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+  }
+
+  /* The "Choose file" button inside file inputs matches the other buttons. */
+  input[type="file"]::file-selector-button {
+    margin-right: 1rem;
+    border: 1px solid var(--color-ink);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    padding: 0.5rem 1rem;
+    font-size: 0.7rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: background-color 200ms var(--ease-soft), color 200ms var(--ease-soft);
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    background: var(--color-ink);
+    color: var(--color-canvas);
+  }
+
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-canvas);
+  }
+}
+
+@layer utilities {
+  /* Hides the scrollbar on swipe rails while keeping them scrollable (touch, wheel, keyboard). */
+  .no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  * {
+    scroll-behavior: auto !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

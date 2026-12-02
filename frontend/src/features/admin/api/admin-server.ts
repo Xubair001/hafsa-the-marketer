@@ -1,0 +1,50 @@
+import { notFound } from "next/navigation";
+
+import { fetchAsVisitor } from "@/lib/api-visitor";
+
+import type {
+  AdminCategory,
+  AdminMessage,
+  AdminOrderDetail,
+  AdminOrderListItem,
+  AdminProductDetail,
+  AdminProductListItem,
+  DashboardSummary,
+  Paginated,
+} from "../types";
+
+type Query = Record<string, string | number | undefined>;
+
+function withQuery(path: string, query: Query = {}): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined && value !== "") params.set(key, String(value));
+  }
+  const suffix = params.toString();
+  return suffix ? `${path}?${suffix}` : path;
+}
+
+/** Admin pages are only rendered after the layout confirmed staff access, so null means "missing". */
+async function getOrNotFound<T>(path: string): Promise<T> {
+  const data = await fetchAsVisitor<T>(path);
+  if (data === null) notFound();
+  return data;
+}
+
+export const getDashboard = () => getOrNotFound<DashboardSummary>("/admin/dashboard/");
+
+export const getAdminOrders = (query: Query) =>
+  getOrNotFound<Paginated<AdminOrderListItem>>(withQuery("/admin/orders/", query));
+
+export const getAdminOrder = (id: string) => getOrNotFound<AdminOrderDetail>(`/admin/orders/${id}/`);
+
+export const getAdminProducts = (query: Query) =>
+  getOrNotFound<Paginated<AdminProductListItem>>(withQuery("/admin/products/", query));
+
+export const getAdminProduct = (id: string) =>
+  getOrNotFound<AdminProductDetail>(`/admin/products/${id}/`);
+
+export const getAdminCategories = () => getOrNotFound<AdminCategory[]>("/admin/categories/");
+
+export const getAdminMessages = (query: Query) =>
+  getOrNotFound<Paginated<AdminMessage>>(withQuery("/admin/messages/", query));
