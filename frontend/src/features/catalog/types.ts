@@ -30,16 +30,25 @@ export type Paginated<T> = {
   results: T[];
 };
 
+/** The query the API understands (prices in paisa). */
 export type ProductQuery = {
   category?: string;
-  size?: string;
+  size?: string[];
   min_price?: number;
   max_price?: number;
+  in_stock?: boolean;
   q?: string;
   featured?: boolean;
   ordering?: "newest" | "-newest" | "price" | "-price";
   page?: number;
   page_size?: number;
+};
+
+export type FilterFacets = {
+  sizes: { value: string; label: string; count: number }[];
+  price: { min_minor: number | null; max_minor: number | null };
+  fabrics: { value: string; count: number }[];
+  product_count: number;
 };
 
 export type StockStatus = "in_stock" | "low_stock" | "out_of_stock";

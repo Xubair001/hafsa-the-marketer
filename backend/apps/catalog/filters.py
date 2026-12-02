@@ -7,8 +7,6 @@ from . import selectors
 from .enums import VariantSize
 from .models import Product
 
-MAX_SEARCH_TERMS = 8
-
 
 class ProductFilter(django_filters.FilterSet):
     """Storefront filters. All of them are shareable as URL query parameters."""
@@ -49,16 +47,7 @@ class ProductFilter(django_filters.FilterSet):
         return queryset.filter(starting_price_minor__lte=value)
 
     def filter_search(self, queryset: QuerySet, name: str, value: str) -> QuerySet:
-        """Every word must match somewhere: name, code, description, fabric or category."""
-        for term in value.split()[:MAX_SEARCH_TERMS]:
-            queryset = queryset.filter(
-                Q(name__icontains=term)
-                | Q(code__icontains=term)
-                | Q(description__icontains=term)
-                | Q(fabric__icontains=term)
-                | Q(category__name__icontains=term)
-            )
-        return queryset
+        return selectors.search_products(queryset, value)
 
     def filter_queryset(self, queryset: QuerySet) -> QuerySet:
         queryset = super().filter_queryset(queryset)

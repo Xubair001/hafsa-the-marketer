@@ -1,0 +1,204 @@
+import { expect, test, type Page } from "@playwright/test";
+
+/** The selling price shown on each product card (the last "Rs." amount; earlier ones are crossed out). */
+async function cardPrices(page: Page): Promise<number[]> {
+  const texts = await page.locator("article p.text-sm").allTextContents();
+  return texts
+    .map((text) => [...text.matchAll(/Rs\.([\d,]+)/g)].at(-1)?.[1])
+    .filter((amount): amount is string => Boolean(amount))
+    .map((amount) => Number(amount.replace(/,/g, "")));
+}
+
+const productCount = async (page: Page) => Number((await page.getByRole("status").first().innerText()).match(/\d+/)?.[0]);
+
+/** On a phone the filters are behind a button; on desktop they are always visible. */
+async function openFilters(page: Page) {
+  const toggle = page.getByRole("button", { name: /^Filters/ });
+  if (await toggle.isVisible()) await toggle.click();
+}
+
+test.describe("filtering and sorting", () => {
+  test("choosing a size narrows the list, shows a removable chip, and removing it restores the list", async ({ page }) => {
+    await page.goto("/collections/pret");
+    const total = await productCount(page);
+    await openFilters(page);
+
+    await page.getByRole("form", { name: "Filter products" }).getByLabel(/^XL/).check();
+    await page.getByRole("button", { name: "Apply" }).click();
+
+    await expect(page).toHaveURL(/size=XL/);
+    const chip = page.getByRole("link", { name: "Remove filter: Size XL" });
+    await expect(chip).toBeVisible();
+    expect(await productCount(page)).toBeLessThan(total);
+
+    await chip.click();
+    await expect(page).not.toHaveURL(/size=/);
+    expect(await productCount(page)).toBe(total);
+  });
+
+  test("a price range only shows pieces inside it, and the range is a removable chip", async ({ page }) => {
+    await page.goto("/collections/all");
+    await openFilters(page);
+
+    await page.getByLabel("Minimum price in rupees").fill("10000");
+    await page.getByLabel("Maximum price in rupees").fill("15000");
+    await page.getByRole("button", { name: "Apply" }).click();
+
+    await expect(page.getByRole("link", { name: /Remove filter: Rs\.10,000 – Rs\.15,000/ })).toBeVisible();
+    const prices = await cardPrices(page);
+    expect(prices.length).toBeGreaterThan(0);
+    for (const price of prices) {
+      expect(price).toBeGreaterThanOrEqual(10_000);
+      expect(price).toBeLessThanOrEqual(15_000);
+    }
+  });
+
+  test("sorting by price puts the cheapest first, and the other way round", async ({ page }) => {
+    await page.goto("/collections/all");
+
+    // Choosing a sort reloads the page. If the choice lands before the new page has finished
+    // loading it is ignored, so a person simply chooses again; the test does the same.
+    const chooseSort = (value: string) =>
+      expect(async () => {
+        await page.getByLabel("Sort by").selectOption(value);
+        await expect(page).toHaveURL(new RegExp(`ordering=${value}`), { timeout: 3000 });
+      }).toPass({ timeout: 15_000 });
+    const isSorted = (direction: "up" | "down") => async () => {
+      const prices = await cardPrices(page);
+      const expected = [...prices].sort((a, b) => (direction === "up" ? a - b : b - a));
+      return prices.length > 0 && prices.every((price, index) => price === expected[index]);
+    };
+
+    await chooseSort("price");
+    await expect.poll(isSorted("up")).toBe(true);
+    const cheapest = (await cardPrices(page))[0];
+
+    await chooseSort("-price");
+    await expect.poll(isSorted("down")).toBe(true);
+    expect((await cardPrices(page))[0]).toBeGreaterThan(cheapest);
+  });
+
+  test("'in stock only' means the chosen size itself is in stock", async ({ page }) => {
+    // NP-900 (Sunset Frock) has size L but it is sold out; sizes S and M are in stock.
+    await page.goto("/collections/frocks?size=L");
+    await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
+
+    await page.goto("/collections/frocks?size=L&in_stock=true");
+    await expect(page.getByRole("link", { name: /Sunset Frock/ })).toHaveCount(0);
+
+    await page.goto("/collections/frocks?size=M&in_stock=true");
+    await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
+  });
+
+  test("filters survive paging", async ({ page }) => {
+    await page.goto("/collections/all?ordering=price");
+
+    await page.getByRole("link", { name: "Next" }).click();
+
+    await expect(page).toHaveURL(/ordering=price/);
+    await expect(page).toHaveURL(/page=2/);
+    await expect(page.getByText("Page 2")).toBeVisible();
+  });
+
+  test("a nonsense or hostile address is handled calmly", async ({ page }) => {
+    const response = await page.goto("/collections/pret?size=ZZ&ordering=%3Cscript%3E&min_price=-5&max_price=abc&page=-3&q=" + "x".repeat(500));
+
+    expect(response?.status()).toBe(200);
+    await expect(page.getByRole("heading", { level: 1, name: "Pret" })).toBeVisible();
+  });
+
+  test("a reversed price range ignores the impossible half instead of showing nothing", async ({ page }) => {
+    await page.goto("/collections/all?min_price=9000&max_price=100");
+
+    await expect(page.getByRole("link", { name: "Remove filter: From Rs.9,000" })).toBeVisible();
+    expect(await productCount(page)).toBeGreaterThan(0);
+  });
+
+  test("on a phone the filters sit behind a button that opens them", async ({ page, isMobile }) => {
+    test.skip(!isMobile, "Desktop always shows the filters.");
+    await page.goto("/collections/pret");
+
+    const panel = page.getByRole("form", { name: "Filter products" });
+    await expect(panel).toBeHidden();
+    await page.getByRole("button", { name: /^Filters/ }).click();
+    await expect(panel).toBeVisible();
+  });
+
+  test("filtered pages are kept out of search results, the plain category page is not", async ({ page }) => {
+    await page.goto("/collections/pret?size=M");
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/collections\/pret$/);
+
+    await page.goto("/collections/pret");
+    await expect(page.locator('meta[name="robots"][content*="noindex"]')).toHaveCount(0);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/collections\/pret$/);
+  });
+});
+
+test.describe("search", () => {
+  test("searching by name finds the piece and says what was searched", async ({ page }) => {
+    await page.goto("/search");
+
+    await page.getByRole("searchbox", { name: "Search the shop" }).fill("sunset frock");
+    await page.getByRole("button", { name: "Search" }).click();
+
+    await expect(page).toHaveURL(/q=sunset\+frock|q=sunset%20frock/);
+    await expect(page.getByRole("heading", { level: 1, name: "Results for “sunset frock”" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Remove filter: Search: “sunset frock”" })).toBeVisible();
+  });
+
+  test("search matches a product code, and only that product", async ({ page }) => {
+    await page.goto("/search?q=NP-900");
+
+    await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
+    expect(await productCount(page)).toBe(1);
+  });
+
+  test("the filter options and counts describe the search results, not the whole shop", async ({ page }) => {
+    await page.goto("/search?q=NP-900"); // one product, with sizes S, M and L only
+    await openFilters(page);
+    const filters = page.getByRole("form", { name: "Filter products" });
+
+    await expect(filters.getByLabel(/^M\s*\(1\)$/)).toBeVisible();
+    await expect(filters.getByLabel(/^L\s*\(1\)$/)).toBeVisible();
+    await expect(filters.getByLabel(/^XL/)).toHaveCount(0);
+    await expect(filters.getByLabel(/^XS/)).toHaveCount(0);
+  });
+
+  test("a search with no matches explains itself and offers a way back", async ({ page }) => {
+    await page.goto("/search?q=zzzzqqqq");
+
+    await expect(page.getByText("Nothing matches that.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Clear all filters" })).toBeVisible();
+  });
+
+  test("results can be narrowed further and the search words stay", async ({ page }) => {
+    await page.goto("/search?q=frock");
+    const total = await productCount(page);
+    await openFilters(page);
+
+    await page.getByLabel("Maximum price in rupees").fill("12000");
+    await page.getByRole("button", { name: "Apply" }).click();
+
+    await expect(page).toHaveURL(/q=frock/);
+    await expect(page).toHaveURL(/max_price=12000/);
+    expect(await productCount(page)).toBeLessThanOrEqual(total);
+  });
+
+  test("the empty search page invites browsing and search pages are not indexed", async ({ page }) => {
+    await page.goto("/search");
+
+    await expect(page.getByText("Or browse a collection")).toBeVisible();
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
+  });
+
+  test("the search icon in the header leads to search", async ({ page, isMobile }) => {
+    await page.goto("/");
+
+    await page.getByRole("banner").getByRole("link", { name: "Search" }).first().click();
+
+    await expect(page).toHaveURL(/\/search$/);
+    expect(isMobile !== undefined).toBeTruthy();
+  });
+});

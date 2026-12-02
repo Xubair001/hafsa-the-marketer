@@ -18,6 +18,8 @@ const sansFont = Inter({
 });
 
 export const metadata: Metadata = {
+  // Lets relative addresses (such as canonical links) become full URLs.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3010"),
   title: { default: `${SITE_NAME} | ${SITE_TAGLINE}`, template: `%s | ${SITE_NAME}` },
   description:
     "Shop unstitched, pret and luxury pret Pakistani clothing for women. Delivered across Pakistan and worldwide.",

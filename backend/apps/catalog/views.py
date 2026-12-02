@@ -49,7 +49,8 @@ class ProductFacetsView(APIView):
     @extend_schema(responses={200: dict})
     def get(self, request: Request) -> Response:
         category = request.query_params.get("category") or None
-        return Response(selectors.get_filter_facets(category_slug=category))
+        search = request.query_params.get("q", "")[:80]
+        return Response(selectors.get_filter_facets(category_slug=category, search=search))
 
 
 class CategoryTreeView(APIView):

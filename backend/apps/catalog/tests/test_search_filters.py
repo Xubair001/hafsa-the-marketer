@@ -148,3 +148,17 @@ def test_the_facets_address_is_not_mistaken_for_a_product(api_client):
 
     assert response.status_code == 200
     assert "sizes" in response.json()
+
+
+def test_facets_follow_the_search_so_counts_match_the_results(api_client):
+    category = make_category()
+    frock = make_product(category=category, code="F-1", name="Silk Frock")
+    make_variant(product=frock, size=VariantSize.S, price_minor=500_000)
+    kurta = make_product(category=category, code="K-1", name="Lawn Kurta")
+    make_variant(product=kurta, size=VariantSize.XL, price_minor=2_500_000)
+
+    facets = api_client.get(reverse("api_v1:catalog:product-facets"), {"q": "frock"}).json()
+
+    assert [size["value"] for size in facets["sizes"]] == ["S"]
+    assert facets["price"] == {"min_minor": 500_000, "max_minor": 500_000}
+    assert facets["product_count"] == 1

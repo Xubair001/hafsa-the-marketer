@@ -82,7 +82,23 @@ def get_category_with_descendant_ids(*, slug: str) -> list[int]:
     return found
 
 
-def get_filter_facets(*, category_slug: str | None = None) -> dict:
+MAX_SEARCH_TERMS = 8
+
+
+def search_products(queryset: QuerySet, text: str) -> QuerySet:
+    """Every word must match somewhere: name, code, description, fabric or category."""
+    for term in text.split()[:MAX_SEARCH_TERMS]:
+        queryset = queryset.filter(
+            Q(name__icontains=term)
+            | Q(code__icontains=term)
+            | Q(description__icontains=term)
+            | Q(fabric__icontains=term)
+            | Q(category__name__icontains=term)
+        )
+    return queryset
+
+
+def get_filter_facets(*, category_slug: str | None = None, search: str = "") -> dict:
     """What a shopper can filter by in this part of the shop: sizes, price range and fabrics.
 
     Only live products and sizes are counted, so a filter option never leads to an empty page.
@@ -92,6 +108,8 @@ def get_filter_facets(*, category_slug: str | None = None) -> dict:
         products = products.filter(
             category_id__in=get_category_with_descendant_ids(slug=category_slug)
         )
+    if search.strip():
+        products = search_products(products, search)
     variants = ProductVariant.objects.filter(is_active=True, product__in=products)
 
     size_counts = dict(variants.values_list("size").annotate(count=Count("product", distinct=True)))
