@@ -47,11 +47,15 @@
 
   h1,
   h2,
-  h3 {
+  h3,
+  .font-display {
     font-family: var(--font-display);
     font-weight: 500;
     letter-spacing: 0.01em;
     line-height: 1.15;
+    /* Cormorant's default figures are old-style (they look like "oooo9o"). Use lining
+       figures so order numbers and prices are easy to read. */
+    font-variant-numeric: lining-nums;
   }
 
   :focus-visible {

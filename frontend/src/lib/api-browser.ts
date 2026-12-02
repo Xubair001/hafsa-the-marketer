@@ -74,3 +74,15 @@ export const apiGet = <T>(path: string) => apiRequest<T>("GET", path);
 export const apiPost = <T>(path: string, body?: unknown) => apiRequest<T>("POST", path, body);
 export const apiPatch = <T>(path: string, body?: unknown) => apiRequest<T>("PATCH", path, body);
 export const apiDelete = <T>(path: string) => apiRequest<T>("DELETE", path);
+
+/** Uploads files (multipart). The browser sets the multipart boundary itself, so no Content-Type. */
+export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(`${API_PREFIX}${path}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { Accept: "application/json", "X-CSRFToken": await ensureCsrfToken() },
+    body: form,
+  });
+  if (!response.ok) throw await toRequestError(response);
+  return (await response.json()) as T;
+}

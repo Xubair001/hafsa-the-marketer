@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { Button } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import { TextField } from "@/components/ui/TextField";
 import { ApiRequestError } from "@/lib/api-browser";
 
 import { login, register } from "../api/auth-requests";
+import { safeRedirectPath } from "../lib/safe-redirect";
 
 type AuthFormProps = { mode: "login" | "register" };
 
@@ -32,6 +33,8 @@ const COPY = {
 /** Sign-in and sign-up share one form: the server stays the source of truth for validation. */
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
+  // Signing in can return the person to where they were heading (for example the admin area).
+  const redirectTo = safeRedirectPath(useSearchParams().get("next") ?? undefined);
   const [formError, setFormError] = useState<string>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,7 +56,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       } else {
         await register({ email, password, full_name: fullName || undefined });
       }
-      router.push("/account");
+      router.push(redirectTo);
       router.refresh();
     } catch (error) {
       if (error instanceof ApiRequestError) {
