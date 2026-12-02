@@ -55,3 +55,77 @@ export const ORDER_STATUSES = [
   { value: "cancelled", label: "Cancelled" },
   { value: "returned", label: "Returned" },
 ] as const;
+
+export type AdminCategory = {
+  id: number;
+  name: string;
+  slug: string;
+  parent: number | null;
+  parent_name: string | null;
+  description: string;
+  sort_order: number;
+  is_active: boolean;
+  image: string | null;
+  product_count: number;
+};
+
+export type AdminVariant = {
+  id: number;
+  sku: string;
+  size: string;
+  price_minor: number;
+  compare_at_price_minor: number | null;
+  currency: string;
+  is_active: boolean;
+  on_hand: number;
+  reserved: number;
+  available: number;
+};
+
+export type AdminImage = { id: number; image: string; alt_text: string; position: number };
+
+export type AdminProductListItem = {
+  id: number;
+  code: string;
+  name: string;
+  slug: string;
+  status: string;
+  is_featured: boolean;
+  category_name: string;
+  cover_image: string | null;
+  starting_price_minor: number | null;
+  available_units: number;
+  variant_count: number;
+  created_at: string;
+};
+
+export type AdminProductDetail = {
+  id: number;
+  code: string;
+  name: string;
+  slug: string;
+  category: number;
+  category_name: string;
+  description: string;
+  fabric: string;
+  care_instructions: string;
+  status: "draft" | "active" | "archived";
+  is_featured: boolean;
+  seo_title: string;
+  seo_description: string;
+  created_at: string;
+  updated_at: string;
+  images: AdminImage[];
+  variants: AdminVariant[];
+};
+
+export const SIZE_OPTIONS = [
+  { value: "UNSTITCHED", label: "Unstitched" },
+  { value: "XS", label: "XS" },
+  { value: "S", label: "S" },
+  { value: "M", label: "M" },
+  { value: "L", label: "L" },
+  { value: "XL", label: "XL" },
+  { value: "XXL", label: "XXL" },
+  { value: "FREE", label: "Free size" },
+] as const;

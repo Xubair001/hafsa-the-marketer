@@ -86,3 +86,13 @@ export async function apiUpload<T>(path: string, form: FormData): Promise<T> {
   if (!response.ok) throw await toRequestError(response);
   return (await response.json()) as T;
 }
+
+/** The CSRF header for a write made with a hand-built fetch (for example a multipart PATCH). */
+export async function ensureCsrfHeaders(): Promise<Record<string, string>> {
+  return { "X-CSRFToken": await ensureCsrfToken() };
+}
+
+/** Throws the standard ApiRequestError when a hand-built fetch came back with an error. */
+export async function throwIfFailed(response: Response): Promise<void> {
+  if (!response.ok) throw await toRequestError(response);
+}

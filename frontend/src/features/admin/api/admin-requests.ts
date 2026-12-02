@@ -1,0 +1,86 @@
+import {
+  apiDelete,
+  apiPatch,
+  apiPost,
+  apiUpload,
+  ensureCsrfHeaders,
+  throwIfFailed,
+} from "@/lib/api-browser";
+
+import type { AdminCategory, AdminProductDetail } from "../types";
+
+export type ProductPayload = {
+  code: string;
+  name: string;
+  category: number;
+  slug?: string;
+  description: string;
+  fabric: string;
+  care_instructions: string;
+  status: string;
+  is_featured: boolean;
+  seo_title: string;
+  seo_description: string;
+};
+
+export type VariantPayload = {
+  sku: string;
+  size: string;
+  price_minor: number;
+  compare_at_price_minor: number | null;
+  is_active: boolean;
+};
+
+export const createProduct = (payload: ProductPayload) =>
+  apiPost<AdminProductDetail>("/admin/products/", payload);
+
+export const updateProduct = (id: number, payload: Partial<ProductPayload>) =>
+  apiPatch<AdminProductDetail>(`/admin/products/${id}/`, payload);
+
+export const addVariant = (productId: number, payload: VariantPayload) =>
+  apiPost<AdminProductDetail>(`/admin/products/${productId}/variants/`, payload);
+
+export const updateVariant = (variantId: number, payload: Partial<VariantPayload>) =>
+  apiPatch<AdminProductDetail>(`/admin/variants/${variantId}/`, payload);
+
+export const adjustStock = (
+  variantId: number,
+  payload: { action: "add" | "remove"; quantity: number; reason?: string; note?: string },
+) => apiPost<{ on_hand: number; reserved: number; available: number }>(`/admin/variants/${variantId}/stock/`, payload);
+
+export function uploadProductImage(productId: number, file: File, altText: string) {
+  const form = new FormData();
+  form.append("image", file);
+  if (altText) form.append("alt_text", altText);
+  return apiUpload<AdminProductDetail>(`/admin/products/${productId}/images/`, form);
+}
+
+export const reorderImages = (productId: number, imageIds: number[]) =>
+  apiPost<AdminProductDetail>(`/admin/products/${productId}/images/order/`, { image_ids: imageIds });
+
+export const updateImageAlt = (imageId: number, altText: string) =>
+  apiPatch<AdminProductDetail>(`/admin/images/${imageId}/`, { alt_text: altText });
+
+export const deleteImage = (imageId: number) => apiDelete<AdminProductDetail>(`/admin/images/${imageId}/`);
+
+export function saveCategory(id: number | null, values: Record<string, string | boolean | File | null>) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(values)) {
+    if (value === null || value === "") continue;
+    form.append(key, value instanceof File ? value : String(value));
+  }
+  return id === null
+    ? apiUpload<AdminCategory>("/admin/categories/", form)
+    : apiUploadPatch<AdminCategory>(`/admin/categories/${id}/`, form);
+}
+
+async function apiUploadPatch<T>(path: string, form: FormData): Promise<T> {
+  const response = await fetch(`/api/v1${path}`, {
+    method: "PATCH",
+    credentials: "same-origin",
+    headers: { Accept: "application/json", ...(await ensureCsrfHeaders()) },
+    body: form,
+  });
+  await throwIfFailed(response);
+  return (await response.json()) as T;
+}

@@ -1,0 +1,26 @@
+"""Delete products and categories that browser tests created (DEBUG only)."""
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
+
+from apps.catalog.models import Category, Product
+from apps.inventory.models import StockMovement
+
+E2E_CODE_PREFIX = "E2E-"
+E2E_CATEGORY_PREFIX = "E2E "
+
+
+class Command(BaseCommand):
+    help = "Delete leftover products created by browser tests (development only)."
+
+    def handle(self, *args, **options) -> None:
+        if not settings.DEBUG:
+            raise CommandError("Refusing to delete products while DEBUG is off.")
+        leftovers = Product.all_objects.filter(code__startswith=E2E_CODE_PREFIX)
+        count = leftovers.count()
+        # Stock movements are an append-only audit log and cannot be deleted through a product.
+        # These are throwaway test products in a development database, so clear them explicitly.
+        StockMovement.objects.filter(variant__product__in=leftovers).delete()
+        leftovers.delete()
+        Category.objects.filter(name__startswith=E2E_CATEGORY_PREFIX).delete()
+        self.stdout.write(self.style.SUCCESS(f"Removed {count} test products."))

@@ -14,7 +14,9 @@ test.describe("storefront", () => {
     await page.goto("/collections/pret");
 
     await expect(page.getByRole("heading", { level: 1, name: "Pret" })).toBeVisible();
-    const productCodes = await page.locator("article p.uppercase").allTextContents();
+    // Throwaway products made by the admin tests (E2E-...) may be live while this runs; ignore them.
+    const allCodes = await page.locator("article p.uppercase").allTextContents();
+    const productCodes = allCodes.filter((code) => !code.startsWith("E2E-"));
     expect(productCodes.length).toBeGreaterThan(0);
     for (const code of productCodes) expect(code).toMatch(/^NP-/);
   });

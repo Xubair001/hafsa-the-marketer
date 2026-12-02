@@ -82,12 +82,28 @@ def update_category(*, category: Category, image=None, **fields) -> Category:
 # --- Products ----------------------------------------------------------------------------------
 
 
+def _ensure_ready_to_publish(product: Product) -> None:
+    """A live product needs something to buy and something to look at."""
+    problems = []
+    if not product.pk or not product.variants.filter(is_active=True).exists():
+        problems.append("at least one size with a price")
+    if not product.pk or not product.images.exists():
+        problems.append("at least one photo")
+    if problems:
+        raise InvalidCatalogDataError(
+            f"Before publishing, add {' and '.join(problems)}. "
+            "You can keep it as a draft meanwhile."
+        )
+
+
 def create_product(
     *, code: str, name: str, category: Category, slug: str | None = None, **fields
 ) -> Product:
     """New products start as drafts, so nothing half-finished appears in the shop."""
     values = {key: value for key, value in fields.items() if key in PRODUCT_FIELDS}
     values.setdefault("status", ProductStatus.DRAFT)
+    if values["status"] == ProductStatus.ACTIVE:
+        _ensure_ready_to_publish(Product())  # a brand-new product has no sizes or photos yet
     product = Product(code=code, name=name, category=category, slug=slug or slugify(code), **values)
     _save_or_conflict(product, what="A product with that code or address")
     _refresh_product(product)
@@ -96,6 +112,11 @@ def create_product(
 
 def update_product(*, product: Product, **fields) -> Product:
     previous_slug = product.slug
+    becoming_live = (
+        fields.get("status") == ProductStatus.ACTIVE and product.status != ProductStatus.ACTIVE
+    )
+    if becoming_live:
+        _ensure_ready_to_publish(product)
     for key, value in fields.items():
         if key in PRODUCT_FIELDS:
             setattr(product, key, value)

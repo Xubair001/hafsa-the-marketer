@@ -52,6 +52,11 @@ def test_publishing_makes_a_product_visible_in_the_shop(admin_client):
         {"sku": "NP-500-M", "size": "M", "price_minor": 1_200_000},
         format="json",
     )
+    admin_client.post(
+        reverse("api_v1:admin:image-upload", args=[product_id]),
+        {"image": make_upload()},
+        format="multipart",
+    )
 
     admin_client.patch(
         reverse("api_v1:admin:product-detail", args=[product_id]),
@@ -61,6 +66,32 @@ def test_publishing_makes_a_product_visible_in_the_shop(admin_client):
 
     shop = APIClient().get(reverse("api_v1:catalog:product-list")).json()["results"]
     assert [item["code"] for item in shop] == ["NP-500"]
+
+
+def test_a_product_cannot_be_published_without_a_size_and_a_photo(admin_client):
+    category = make_category()
+    product_id = admin_client.post(
+        reverse("api_v1:admin:product-list"), _product_payload(category), format="json"
+    ).json()["id"]
+    url = reverse("api_v1:admin:product-detail", args=[product_id])
+
+    response = admin_client.patch(url, {"status": "active"}, format="json")
+
+    assert response.status_code == 400
+    message = response.json()["error"]["message"]
+    assert "at least one size with a price" in message and "at least one photo" in message
+    assert Product.objects.get(pk=product_id).status == "draft"
+
+
+def test_a_new_product_cannot_be_created_already_live(admin_client):
+    response = admin_client.post(
+        reverse("api_v1:admin:product-list"),
+        _product_payload(make_category(), status="active"),
+        format="json",
+    )
+
+    assert response.status_code == 400
+    assert Product.objects.count() == 0
 
 
 def test_duplicate_product_code_is_a_clear_conflict(admin_client):

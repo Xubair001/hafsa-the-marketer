@@ -2,7 +2,15 @@ import { notFound } from "next/navigation";
 
 import { fetchAsVisitor } from "@/lib/api-visitor";
 
-import type { AdminOrderDetail, AdminOrderListItem, DashboardSummary, Paginated } from "../types";
+import type {
+  AdminCategory,
+  AdminOrderDetail,
+  AdminOrderListItem,
+  AdminProductDetail,
+  AdminProductListItem,
+  DashboardSummary,
+  Paginated,
+} from "../types";
 
 type Query = Record<string, string | number | undefined>;
 
@@ -28,3 +36,11 @@ export const getAdminOrders = (query: Query) =>
   getOrNotFound<Paginated<AdminOrderListItem>>(withQuery("/admin/orders/", query));
 
 export const getAdminOrder = (id: string) => getOrNotFound<AdminOrderDetail>(`/admin/orders/${id}/`);
+
+export const getAdminProducts = (query: Query) =>
+  getOrNotFound<Paginated<AdminProductListItem>>(withQuery("/admin/products/", query));
+
+export const getAdminProduct = (id: string) =>
+  getOrNotFound<AdminProductDetail>(`/admin/products/${id}/`);
+
+export const getAdminCategories = () => getOrNotFound<AdminCategory[]>("/admin/categories/");
