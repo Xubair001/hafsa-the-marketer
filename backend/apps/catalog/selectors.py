@@ -36,6 +36,20 @@ def get_active_product_by_slug(*, slug: str) -> Product | None:
     return list_active_products().filter(slug=slug).first()
 
 
+def get_purchasable_variant(*, variant_id: int) -> ProductVariant | None:
+    """A variant a customer can buy: the variant and its product are both live."""
+    return (
+        ProductVariant.objects.select_related("product")
+        .filter(
+            pk=variant_id,
+            is_active=True,
+            product__status=ProductStatus.ACTIVE,
+            product__deleted_at__isnull=True,
+        )
+        .first()
+    )
+
+
 def get_category_tree() -> list[CategoryNode]:
     """Active categories as a nested tree, built from one query."""
     categories = list(Category.objects.filter(is_active=True))

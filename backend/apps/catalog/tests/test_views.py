@@ -121,3 +121,25 @@ def test_category_tree_endpoint(api_client):
     tree = response.json()
     assert tree[0]["slug"] == "pret"
     assert tree[0]["children"][0]["slug"] == "frocks"
+
+
+def test_product_detail_reports_stock_status_per_size(api_client):
+    from apps.inventory.tests.factories import make_location, stock_up
+
+    location = make_location()
+    product = make_product(category=make_category(), code="ST-1", slug="st-1")
+    plenty = make_variant(product=product, size=VariantSize.S)
+    few = make_variant(product=product, size=VariantSize.M)
+    none = make_variant(product=product, size=VariantSize.L)
+    stock_up(variant=plenty, location=location, quantity=25)
+    stock_up(variant=few, location=location, quantity=2)
+
+    response = api_client.get(reverse("api_v1:catalog:product-detail", args=["st-1"]))
+
+    by_size = {item["size"]: item for item in response.json()["variants"]}
+    assert by_size["S"]["stock_status"] == "in_stock"
+    assert by_size["S"]["max_quantity"] == 10  # capped: exact stock is not exposed
+    assert by_size["M"]["stock_status"] == "low_stock"
+    assert by_size["M"]["max_quantity"] == 2
+    assert by_size["L"]["stock_status"] == "out_of_stock"
+    assert none.pk == by_size["L"]["id"]

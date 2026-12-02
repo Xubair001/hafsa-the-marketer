@@ -12,11 +12,40 @@ class ProductImageSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+LOW_STOCK_THRESHOLD = 3
+MAX_PURCHASABLE_QUANTITY = 10
+
+
 class ProductVariantSerializer(serializers.ModelSerializer):
+    stock_status = serializers.SerializerMethodField()
+    max_quantity = serializers.SerializerMethodField()
+
     class Meta:
         model = ProductVariant
-        fields = ("id", "sku", "size", "price_minor", "compare_at_price_minor", "currency")
+        fields = (
+            "id",
+            "sku",
+            "size",
+            "price_minor",
+            "compare_at_price_minor",
+            "currency",
+            "stock_status",
+            "max_quantity",
+        )
         read_only_fields = fields
+
+    def _available(self, variant: ProductVariant) -> int:
+        return self.context.get("availability", {}).get(variant.pk, 0)
+
+    def get_stock_status(self, variant: ProductVariant) -> str:
+        available = self._available(variant)
+        if available <= 0:
+            return "out_of_stock"
+        return "low_stock" if available <= LOW_STOCK_THRESHOLD else "in_stock"
+
+    def get_max_quantity(self, variant: ProductVariant) -> int:
+        """How many the shopper may add. Capped so exact stock levels are not exposed."""
+        return min(self._available(variant), MAX_PURCHASABLE_QUANTITY)
 
 
 class CategorySummarySerializer(serializers.ModelSerializer):

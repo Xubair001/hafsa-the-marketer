@@ -9,6 +9,7 @@ from apps.core.health import HealthView
 api_v1_patterns = [
     path("health/", HealthView.as_view(), name="health"),
     path("auth/", include("apps.accounts.urls")),
+    path("cart/", include("apps.cart.urls")),
     path("", include("apps.catalog.urls")),
 ]
 

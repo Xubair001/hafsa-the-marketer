@@ -9,6 +9,8 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.cart import services as cart_services
+
 from . import selectors, services
 from .serializers import (
     AddressInputSerializer,
@@ -18,6 +20,14 @@ from .serializers import (
     RegisterInputSerializer,
     UserOutputSerializer,
 )
+
+
+def sign_in(request: Request, user) -> None:
+    """Start a session for the user and carry over the bag they filled in as a guest."""
+    guest_session_key = request.session.session_key
+    login(request, user)
+    if guest_session_key:
+        cart_services.merge_guest_cart_into_user_cart(session_key=guest_session_key, user=user)
 
 
 class CsrfTokenView(APIView):
@@ -38,7 +48,7 @@ class RegisterView(APIView):
         serializer = RegisterInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = services.register_user(**serializer.validated_data)
-        login(request, user)
+        sign_in(request, user)
         return Response(UserOutputSerializer(user).data, status=status.HTTP_201_CREATED)
 
 
@@ -50,7 +60,7 @@ class LoginView(APIView):
         serializer = LoginInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         user = services.verify_credentials(**serializer.validated_data)
-        login(request, user)
+        sign_in(request, user)
         return Response(UserOutputSerializer(user).data)
 
 

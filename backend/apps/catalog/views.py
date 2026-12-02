@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.core.pagination import StandardPagination
+from apps.inventory import selectors as inventory_selectors
 
 from . import selectors
 from .filters import ProductFilter
@@ -33,7 +34,11 @@ class ProductDetailView(APIView):
         product = selectors.get_active_product_by_slug(slug=slug)
         if product is None:
             raise Http404
-        return Response(ProductDetailSerializer(product, context={"request": request}).data)
+        availability = inventory_selectors.get_available_quantities(
+            variant_ids=[variant.pk for variant in product.active_variants]
+        )
+        context = {"request": request, "availability": availability}
+        return Response(ProductDetailSerializer(product, context=context).data)
 
 
 class CategoryTreeView(APIView):
