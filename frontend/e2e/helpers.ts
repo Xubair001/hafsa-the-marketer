@@ -11,22 +11,30 @@ export function uniqueEmail(): string {
 type ApiVariant = { size: string; stock_status: string; max_quantity: number };
 type ApiProduct = { slug: string; name: string; code: string; variants: ApiVariant[] };
 
-/** Finds a seeded product matching a rule, using the public API through the site. */
+/** The demo piece reserved for the sold-out test. Other tests must never buy it. */
+const RESERVED_DEMO_SLUG = "np-900";
+
+/**
+ * Picks a random seeded product matching a rule, using the public API through the site.
+ * Products are tried in random order so repeated test orders spread across the catalog
+ * instead of draining one product, and the search stops at the first match.
+ */
 export async function findProduct(
   request: APIRequestContext,
   matches: (product: ApiProduct) => boolean,
 ): Promise<ApiProduct> {
   const list = await (await request.get("/api/v1/products/?page_size=100")).json();
-  for (const { slug } of list.results as { slug: string }[]) {
+  const slugs = (list.results as { slug: string }[])
+    .map(({ slug }) => slug)
+    .filter((slug) => slug !== RESERVED_DEMO_SLUG)
+    .sort(() => Math.random() - 0.5);
+
+  for (const slug of slugs) {
     const product = (await (await request.get(`/api/v1/products/${slug}/`)).json()) as ApiProduct;
     if (matches(product)) return product;
   }
-  throw new Error("No seeded product matches. Run: python manage.py seed_demo_catalog");
+  throw new Error("No seeded product matches. Run: python manage.py seed_demo_catalog --restock");
 }
 
 export const hasStockFor = (units: number) => (product: ApiProduct) =>
   product.variants.some((variant) => variant.max_quantity >= units);
-
-export const hasSoldOutSize = (product: ApiProduct) =>
-  product.variants.some((variant) => variant.stock_status === "out_of_stock") &&
-  product.variants.some((variant) => variant.stock_status !== "out_of_stock");

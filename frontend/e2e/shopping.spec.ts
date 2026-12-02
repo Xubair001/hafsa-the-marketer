@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { PASSWORD, findProduct, hasSoldOutSize, hasStockFor, uniqueEmail } from "./helpers";
+import { PASSWORD, findProduct, hasStockFor, uniqueEmail } from "./helpers";
 
 test.describe("product page and shopping bag", () => {
   test("a shopper can pick a size, add to bag, and see it in their bag", async ({ page, request }) => {
@@ -41,14 +41,12 @@ test.describe("product page and shopping bag", () => {
     await expect(page.getByText("Your bag is empty.")).toBeVisible();
   });
 
-  test("a sold-out size cannot be selected", async ({ page, request }) => {
-    const product = await findProduct(request, hasSoldOutSize);
-    const soldOut = product.variants.find((variant) => variant.stock_status === "out_of_stock")!;
+  test("a sold-out size cannot be selected", async ({ page }) => {
+    // NP-900 is the demo piece whose size L is always sold out (see the seed command).
+    await page.goto("/products/np-900");
 
-    await page.goto(`/products/${product.slug}`);
-
-    const label = soldOut.size === "UNSTITCHED" ? "Unstitched" : soldOut.size;
-    await expect(page.getByRole("button", { name: new RegExp(`^${label}`) }).first()).toBeDisabled();
+    await expect(page.getByRole("button", { name: "L (sold out)", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "S", exact: true })).toBeEnabled();
   });
 
   test("a bag filled as a guest follows the shopper after they create an account", async ({ page, request }) => {

@@ -50,6 +50,12 @@ def get_purchasable_variant(*, variant_id: int) -> ProductVariant | None:
     )
 
 
+def get_product_slug_for_variant(*, variant_id: int) -> str | None:
+    return (
+        ProductVariant.objects.filter(pk=variant_id).values_list("product__slug", flat=True).first()
+    )
+
+
 def get_category_tree() -> list[CategoryNode]:
     """Active categories as a nested tree, built from one query."""
     categories = list(Category.objects.filter(is_active=True))

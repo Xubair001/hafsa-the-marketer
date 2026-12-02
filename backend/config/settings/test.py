@@ -16,3 +16,5 @@ REST_FRAMEWORK = {
         "checkout": "100000/min",
     },
 }
+
+REVALIDATE_SECRET = ""  # tests never call the real website

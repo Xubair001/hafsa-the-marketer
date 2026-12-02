@@ -27,6 +27,15 @@
     background: var(--color-canvas);
     color: var(--color-ink);
     scroll-behavior: smooth;
+    /* The header is sticky. Without this, navigating (or jumping to an anchor) scrolls the page
+       content underneath it. Matches the header height: compact on phones, taller on desktop. */
+    scroll-padding-top: 4.5rem;
+  }
+
+  @media (min-width: 64rem) {
+    html {
+      scroll-padding-top: 9rem;
+    }
   }
 
   body {

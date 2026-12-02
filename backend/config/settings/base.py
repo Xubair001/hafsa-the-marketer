@@ -15,6 +15,8 @@ ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 
 SITE_NAME = env("SITE_NAME", default="Hafsa - The Marketer")
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3010")
+# Lets the API tell the website to refresh cached pages. Disabled while the secret is empty.
+REVALIDATE_SECRET = env("REVALIDATE_SECRET", default="")
 
 INSTALLED_APPS = [
     "django.contrib.admin",

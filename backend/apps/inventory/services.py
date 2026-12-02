@@ -7,6 +7,9 @@ from django.db import transaction
 from django.db.models import F
 from django.utils import timezone
 
+from apps.catalog import selectors as catalog_selectors
+from apps.core.revalidation import request_storefront_refresh
+
 from .enums import MovementReason, ReservationStatus
 from .exceptions import (
     InsufficientStockError,
@@ -18,6 +21,13 @@ from .models import Location, StockLevel, StockMovement, StockReservation
 User = get_user_model()
 
 RESERVATION_TTL_MINUTES = 15
+
+
+def _refresh_product_page(*, variant_id: int) -> None:
+    """Stock changed: have the website drop its cached copy of this product's page."""
+    slug = catalog_selectors.get_product_slug_for_variant(variant_id=variant_id)
+    if slug:
+        request_storefront_refresh([f"product:{slug}"])
 
 
 def _get_or_create_locked_level(*, variant_id: int, location: Location) -> StockLevel:
@@ -50,6 +60,7 @@ def receive_stock(
         created_by=actor,
     )
     level.refresh_from_db()
+    _refresh_product_page(variant_id=variant_id)
     return level
 
 
@@ -80,6 +91,7 @@ def remove_stock(
         created_by=actor,
     )
     level.refresh_from_db()
+    _refresh_product_page(variant_id=variant_id)
     return level
 
 
@@ -108,6 +120,7 @@ def reserve_stock(
         raise InsufficientStockError("Not enough stock available.")
     chosen.quantity_reserved = F("quantity_reserved") + quantity
     chosen.save(update_fields=["quantity_reserved", "updated_at"])
+    _refresh_product_page(variant_id=variant_id)
     return StockReservation.objects.create(
         variant_id=variant_id,
         location=chosen.location,
@@ -138,6 +151,7 @@ def release_reservation(*, reservation_id: int) -> StockReservation:
     level.save(update_fields=["quantity_reserved", "updated_at"])
     reservation.status = ReservationStatus.RELEASED
     reservation.save(update_fields=["status", "updated_at"])
+    _refresh_product_page(variant_id=reservation.variant_id)
     return reservation
 
 
@@ -160,6 +174,7 @@ def commit_reservation(*, reservation_id: int, reference: str = "") -> StockRese
     )
     reservation.status = ReservationStatus.COMMITTED
     reservation.save(update_fields=["status", "updated_at"])
+    _refresh_product_page(variant_id=reservation.variant_id)
     return reservation
 
 
