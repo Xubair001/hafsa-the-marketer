@@ -2,15 +2,13 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-import { ButtonLink, TextButton } from "@/components/ui/Button";
+import { TextButton } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 
 import { fetchProductsPage } from "../api/fetch-products-page";
 import type { ProductListItem, ProductQuery } from "../types";
 import { ProductGrid } from "./ProductGrid";
 
-/** After this many automatic loads a button takes over, so the footer can always be reached. */
-const AUTO_LOAD_BATCHES = 3;
 /** Remembered lists older than this are ignored (the catalog may have changed). */
 const MAX_REMEMBERED_AGE_MS = 20 * 60 * 1000;
 
@@ -21,7 +19,7 @@ type InfiniteProductGridProps = {
   hasMore: boolean;
   /** The filters in force, without a page number. */
   apiQuery: ProductQuery;
-  /** Where "Show more" goes without JavaScript (and for search engines): the next page's address. */
+  /** The next page's address: followed by search engines and by visitors without JavaScript. */
   nextPageHref: string;
   /** Identifies this exact list (filters and sort) so it can be remembered. */
   storageKey: string;
@@ -40,8 +38,8 @@ type Remembered = {
  * A product list that keeps loading as you scroll.
  *
  * - The first page is rendered by the server, so it is instant and indexable.
- * - Reaching the end loads the next page; after a few automatic loads a "Show more" button appears.
- * - "Show more" is a real link to the next page, so it works without JavaScript too.
+ * - Reaching the end of the list loads the next batch automatically, again and again, until the last piece.
+ * - No buttons or page numbers. A plain link to the next page exists only for search engines and no-JavaScript visitors.
  * - Open a product and press Back: the loaded list and your place in it come back.
  */
 export function InfiniteProductGrid({
@@ -60,7 +58,6 @@ export function InfiniteProductGrid({
   const [announcement, setAnnouncement] = useState("");
   // false on the server and during hydration, true once JavaScript is running in the browser
   const isEnhanced = useSyncExternalStore(() => () => {}, () => true, () => false);
-  const [autoLoads, setAutoLoads] = useState(0);
   const sentinel = useRef<HTMLDivElement>(null);
   const isLoading = useRef(false);
 
@@ -106,7 +103,6 @@ export function InfiniteProductGrid({
         setItems(saved.items);
         setNextPage(saved.nextPage);
         setHasMore(saved.hasMore);
-        setAutoLoads(AUTO_LOAD_BATCHES); // they already scrolled this far: no more surprises
         /* eslint-enable react-hooks/set-state-in-effect */
         requestAnimationFrame(() => window.scrollTo({ top: saved.scrollY, behavior: "instant" }));
       }
@@ -144,18 +140,19 @@ export function InfiniteProductGrid({
   }, [isEnhanced, items, nextPage, hasMore, initialProducts, storageKey]);
 
   // Load the next page just before the visitor reaches the end of the list.
-  const isAutoLoading = isEnhanced && hasMore && autoLoads < AUTO_LOAD_BATCHES && status !== "error";
+  const isAutoLoading = isEnhanced && hasMore && status !== "error";
   useEffect(() => {
     const element = sentinel.current;
     if (!isAutoLoading || !element) return;
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && !isLoading.current) {
-          setAutoLoads((count) => count + 1);
+        // Also when the end of the list is already above the screen (the visitor jumped to the footer).
+        const reached = entries[0].isIntersecting || entries[0].boundingClientRect.top < 0;
+        if (reached && !isLoading.current) {
           void loadMore();
         }
       },
-      { rootMargin: "700px 0px" },
+      { rootMargin: "900px 0px" },
     );
     observer.observe(element);
     return () => observer.disconnect();
@@ -189,22 +186,12 @@ export function InfiniteProductGrid({
           </>
         )}
 
-        {hasMore && status !== "error" && (!isEnhanced || !isAutoLoading) && (
-          // A real link, so it works without JavaScript and search engines can follow it.
-          <ButtonLink
-            href={nextPageHref}
-            rel="next"
-            variant="outline"
-            size="lg"
-            onClick={(event) => {
-              if (!isEnhanced) return;
-              event.preventDefault();
-              void loadMore();
-            }}
-            aria-disabled={status === "loading"}
-          >
-            {status === "loading" ? "Loading..." : "Show more pieces"}
-          </ButtonLink>
+        {hasMore && status !== "error" && (
+          <noscript>
+            <a href={nextPageHref} rel="next" className="border-b border-accent pb-0.5 text-xs uppercase tracking-[0.2em]">
+              Next pieces
+            </a>
+          </noscript>
         )}
 
         {!hasMore && totalCount > 0 && (

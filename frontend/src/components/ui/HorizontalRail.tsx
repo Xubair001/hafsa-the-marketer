@@ -7,6 +7,10 @@ import { IconButton } from "./Button";
 type HorizontalRailProps = {
   /** Names the rail for screen readers, e.g. "New in". */
   label: string;
+  /** Width of each item; the default fits product cards (2 and a bit on phones, 4 on desktop). */
+  itemClassName?: string;
+  /** Where the arrows sit vertically, as a percentage of the rail's height. */
+  arrowTop?: string;
   children: ReactNode;
 };
 
@@ -24,7 +28,12 @@ const ChevronRight = () => (
  * - Desktop: arrow buttons appear over the row, and the mouse wheel and trackpad work as usual.
  * - Keyboard: every card is a normal link, so Tab scrolls the row to keep focus in view.
  */
-export function HorizontalRail({ label, children }: HorizontalRailProps) {
+export function HorizontalRail({
+  label,
+  itemClassName = "basis-[44%] sm:basis-[30%] lg:basis-[calc((100%-4.5rem)/4)]",
+  arrowTop = "34%",
+  children,
+}: HorizontalRailProps) {
   const track = useRef<HTMLUListElement>(null);
   const [atStart, setAtStart] = useState(true);
   const [atEnd, setAtEnd] = useState(false);
@@ -60,7 +69,7 @@ export function HorizontalRail({ label, children }: HorizontalRailProps) {
         {Children.toArray(children).map((child, index) => (
           <li
             key={index}
-            className="shrink-0 basis-[44%] snap-start sm:basis-[30%] lg:basis-[calc((100%-4.5rem)/4)]"
+            className={`shrink-0 snap-start ${itemClassName}`}
           >
             {child}
           </li>
@@ -68,7 +77,7 @@ export function HorizontalRail({ label, children }: HorizontalRailProps) {
       </ul>
 
       {/* Arrows only where there is a mouse: phones swipe. They disappear at either end. */}
-      <div className="pointer-events-none absolute inset-x-0 top-[34%] hidden -translate-y-1/2 justify-between px-2 md:flex">
+      <div style={{ top: arrowTop }} className="pointer-events-none absolute inset-x-0 hidden -translate-y-1/2 justify-between px-2 md:flex">
         <IconButton
           appearance="overlay"
           size="lg"

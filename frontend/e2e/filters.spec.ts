@@ -80,13 +80,13 @@ test.describe("filtering and sorting", () => {
 
   test("'in stock only' means the chosen size itself is in stock", async ({ page }) => {
     // NP-900 (Sunset Frock) has size L but it is sold out; sizes S and M are in stock.
-    await page.goto("/collections/frocks?size=L");
+    await page.goto("/collections/frocks?size=L&q=Sunset");
     await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
 
-    await page.goto("/collections/frocks?size=L&in_stock=true");
+    await page.goto("/collections/frocks?size=L&in_stock=true&q=Sunset");
     await expect(page.getByRole("link", { name: /Sunset Frock/ })).toHaveCount(0);
 
-    await page.goto("/collections/frocks?size=M&in_stock=true");
+    await page.goto("/collections/frocks?size=M&in_stock=true&q=Sunset");
     await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
   });
 
@@ -100,13 +100,21 @@ test.describe("filtering and sorting", () => {
     await expect(cards.first()).toBeVisible();
   });
 
-  test("a Show more link works as a plain link to the next page", async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const plain = await context.newPage();
-    await plain.goto("/collections/all?ordering=price");
-    const next = plain.getByRole("link", { name: "Show more pieces" });
-    await expect(next).toHaveAttribute("href", /ordering=price.*page=2|page=2.*ordering=price/);
-    await context.close();
+  test("there are no page numbers or Next and Previous buttons", async ({ page }) => {
+    await page.goto("/collections/all");
+    await expect(page.getByRole("navigation", { name: "Pagination" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^(Next|Previous)$/ })).toHaveCount(0);
+  });
+
+  test("scrolling keeps loading until every piece is shown", async ({ page }) => {
+    await page.goto("/collections/luxury-pret"); // 30 pieces: three batches
+    const total = Number((await page.getByRole("status").first().innerText()).match(/\d+/)?.[0]);
+    const cards = page.locator("main ul li a[href^='/products/']");
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      expect(await cards.count()).toBe(total);
+    }).toPass({ timeout: 25_000 });
+    await expect(page.getByText(/You have seen all/)).toBeVisible();
   });
 
   test("a nonsense or hostile address is handled calmly", async ({ page }) => {
