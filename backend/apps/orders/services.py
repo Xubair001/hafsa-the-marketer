@@ -10,8 +10,13 @@ from apps.cart.models import Cart
 from apps.inventory import services as inventory_services
 from apps.inventory.exceptions import InsufficientStockError
 
-from .enums import OrderStatus, PaymentMethod
-from .exceptions import EmptyCartError, OrderStockError, PaymentMethodNotAllowedError
+from .enums import OrderStatus, PaymentMethod, PaymentStatus
+from .exceptions import (
+    EmptyCartError,
+    InvalidStatusChangeError,
+    OrderStockError,
+    PaymentMethodNotAllowedError,
+)
 from .models import Order, OrderItem, OrderStatusChange
 from .pricing import DOMESTIC_COUNTRY_CODE, shipping_fee_minor
 from .tasks import send_order_confirmation_email
@@ -121,3 +126,64 @@ def place_order(
     cart_services.clear_cart(cart=locked_cart)
     transaction.on_commit(lambda: send_order_confirmation_email.delay(order.pk))
     return order
+
+
+# Which status an order may move to next. Anything not listed here is refused.
+ALLOWED_TRANSITIONS: dict[str, tuple[str, ...]] = {
+    OrderStatus.PENDING: (OrderStatus.CONFIRMED, OrderStatus.CANCELLED),
+    OrderStatus.CONFIRMED: (OrderStatus.PACKED, OrderStatus.CANCELLED),
+    OrderStatus.PACKED: (OrderStatus.SHIPPED, OrderStatus.CANCELLED),
+    OrderStatus.SHIPPED: (OrderStatus.DELIVERED, OrderStatus.RETURNED),
+    OrderStatus.DELIVERED: (OrderStatus.RETURNED,),
+    OrderStatus.CANCELLED: (),
+    OrderStatus.RETURNED: (),
+}
+
+# Moving to these statuses puts the sold units back on the shelf.
+STOCK_RETURNING_STATUSES = (OrderStatus.CANCELLED, OrderStatus.RETURNED)
+
+
+def get_allowed_next_statuses(order: Order) -> tuple[str, ...]:
+    return ALLOWED_TRANSITIONS.get(order.status, ())
+
+
+@transaction.atomic
+def change_order_status(*, order: Order, new_status: str, actor, note: str = "") -> Order:
+    """Move an order along its workflow, recording who did it. Cancelling or returning an
+    order restores its stock; delivery of a cash-on-delivery order marks it paid."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if new_status not in get_allowed_next_statuses(order):
+        raise InvalidStatusChangeError(
+            f"An order that is {order.get_status_display().lower()} cannot be changed "
+            f"to {OrderStatus(new_status).label.lower()}."
+        )
+    previous_status = order.status
+    order.status = new_status
+
+    if (
+        new_status == OrderStatus.DELIVERED
+        and order.payment_method == PaymentMethod.CASH_ON_DELIVERY
+    ):
+        order.payment_status = PaymentStatus.PAID
+    if new_status == OrderStatus.RETURNED and order.payment_status == PaymentStatus.PAID:
+        order.payment_status = PaymentStatus.REFUNDED
+    order.save(update_fields=["status", "payment_status", "updated_at"])
+
+    if new_status in STOCK_RETURNING_STATUSES:
+        inventory_services.return_sold_stock(reference=order.number, actor=actor)
+
+    OrderStatusChange.objects.create(
+        order=order,
+        from_status=previous_status,
+        to_status=new_status,
+        note=note,
+        changed_by=actor,
+    )
+    return order
+
+
+def add_order_note(*, order: Order, note: str, actor) -> OrderStatusChange:
+    """A staff comment on the order's timeline. Does not change its status."""
+    return OrderStatusChange.objects.create(
+        order=order, from_status=order.status, to_status=order.status, note=note, changed_by=actor
+    )

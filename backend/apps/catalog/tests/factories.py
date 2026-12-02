@@ -43,3 +43,14 @@ def make_variant(
 def make_image(*, product: Product, position: int = 0) -> ProductImage:
     upload = SimpleUploadedFile(f"{product.code}-{position}.png", _ONE_PIXEL_PNG, "image/png")
     return ProductImage.objects.create(product=product, image=upload, position=position)
+
+
+def make_upload(*, width: int = 800, height: int = 1000, name: str = "photo.png", fmt: str = "PNG"):
+    """A real, decodable image file, as a browser upload would send it."""
+    import io
+
+    from PIL import Image
+
+    buffer = io.BytesIO()
+    Image.new("RGB", (width, height), "#c9a77a").save(buffer, format=fmt)
+    return SimpleUploadedFile(name, buffer.getvalue(), f"image/{fmt.lower()}")

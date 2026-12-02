@@ -193,3 +193,27 @@ def release_expired_reservations() -> int:
         except ReservationNotActiveError:
             continue  # committed or released by someone else in the meantime
     return released
+
+
+@transaction.atomic
+def return_sold_stock(*, reference: str, actor: User | None = None) -> int:
+    """Put back every unit sold under this reference (a cancelled or returned order).
+
+    Safe to call twice: once a return is recorded for the reference, nothing more is added.
+    Returns how many units went back on the shelf.
+    """
+    if StockMovement.objects.filter(reference=reference, reason=MovementReason.RETURN).exists():
+        return 0
+    returned = 0
+    for sale in StockMovement.objects.filter(reference=reference, reason=MovementReason.SALE):
+        quantity = -sale.quantity_change
+        receive_stock(
+            variant_id=sale.variant_id,
+            location=sale.location,
+            quantity=quantity,
+            reason=MovementReason.RETURN,
+            reference=reference,
+            actor=actor,
+        )
+        returned += quantity
+    return returned

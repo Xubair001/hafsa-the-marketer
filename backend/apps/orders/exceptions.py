@@ -15,3 +15,7 @@ class PaymentMethodNotAllowedError(DomainError):
 
 class OrderNotFoundError(NotFoundError):
     default_code = "order_not_found"
+
+
+class InvalidStatusChangeError(ConflictError):
+    default_code = "invalid_status_change"

@@ -26,3 +26,15 @@ def list_low_stock_levels() -> QuerySet[StockLevel]:
     return StockLevel.objects.filter(
         quantity_on_hand__lte=F("low_stock_threshold") + F("quantity_reserved")
     ).select_related("variant", "variant__product", "location")
+
+
+def get_stock_snapshots(*, variant_ids: Iterable[int]) -> dict[int, dict[str, int]]:
+    """On-hand and reserved units per variant, summed across locations (for the admin)."""
+    rows = (
+        StockLevel.objects.filter(variant_id__in=list(variant_ids))
+        .values("variant_id")
+        .annotate(on_hand=Sum("quantity_on_hand"), reserved=Sum("quantity_reserved"))
+    )
+    return {
+        row["variant_id"]: {"on_hand": row["on_hand"], "reserved": row["reserved"]} for row in rows
+    }

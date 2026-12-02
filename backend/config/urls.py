@@ -6,7 +6,16 @@ from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.core.health import HealthView
 
+# Everything under /api/v1/admin/ is for staff only (each view enforces IsStaffUser).
+admin_api_patterns = [
+    path("", include("apps.dashboard.urls")),
+    path("", include("apps.catalog.admin_api.urls")),
+    path("", include("apps.inventory.admin_api.urls")),
+    path("", include("apps.orders.admin_api.urls")),
+]
+
 api_v1_patterns = [
+    path("admin/", include((admin_api_patterns, "admin"))),
     path("health/", HealthView.as_view(), name="health"),
     path("auth/", include("apps.accounts.urls")),
     path("cart/", include("apps.cart.urls")),
