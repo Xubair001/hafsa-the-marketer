@@ -11,10 +11,10 @@ async function cardPrices(page: Page): Promise<number[]> {
 
 const productCount = async (page: Page) => Number((await page.getByRole("status").first().innerText()).match(/\d+/)?.[0]);
 
-/** On a phone the filters are behind a button; on desktop they are always visible. */
+/** On a phone the filters are behind a toggle; on desktop they are always visible. */
 async function openFilters(page: Page) {
-  const toggle = page.getByRole("button", { name: /^Filters/ });
-  if (await toggle.isVisible()) await toggle.click();
+  const label = page.locator('label[for="filters-toggle"]');
+  if (await label.isVisible()) await label.click();
 }
 
 test.describe("filtering and sorting", () => {
@@ -120,8 +120,11 @@ test.describe("filtering and sorting", () => {
 
     const panel = page.getByRole("form", { name: "Filter products" });
     await expect(panel).toBeHidden();
-    await page.getByRole("button", { name: /^Filters/ }).click();
+    await page.locator('label[for="filters-toggle"]').click();
     await expect(panel).toBeVisible();
+    await expect(page.getByRole("switch", { name: /Show filters/ })).toBeChecked();
+    await page.locator('label[for="filters-toggle"]').click();
+    await expect(panel).toBeHidden(); // and it closes again
   });
 
   test("filtered pages are kept out of search results, the plain category page is not", async ({ page }) => {
