@@ -99,7 +99,7 @@ jobs:
           pnpm build
           nohup pnpm start > "$GITHUB_WORKSPACE/website.log" 2>&1 &
           for i in $(seq 1 60); do
-            curl -sf -o /dev/null "http://localhost:3000${NEXT_PUBLIC_BASE_PATH}" && exit 0
+            curl -sf -o /dev/null "http://localhost:3010${NEXT_PUBLIC_BASE_PATH}" && exit 0
             sleep 2
           done
           echo "The website did not start in time" && cat "$GITHUB_WORKSPACE/website.log" && exit 1
@@ -107,7 +107,7 @@ jobs:
       - name: Save every page as a file
         working-directory: frontend
         env:
-          PREVIEW_WEBSITE_URL: http://localhost:3000
+          PREVIEW_WEBSITE_URL: http://localhost:3010
         run: node scripts/preview/snapshot.mjs
 
       - uses: actions/upload-pages-artifact@v3
