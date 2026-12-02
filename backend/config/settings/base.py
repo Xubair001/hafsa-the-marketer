@@ -137,6 +137,11 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Storefront and admin API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Several models have a "status" field; give each set of choices its own clear name in the docs.
+    "ENUM_NAME_OVERRIDES": {
+        "OrderStatusEnum": "apps.orders.enums.OrderStatus",
+        "ProductStatusEnum": "apps.catalog.enums.ProductStatus",
+    },
 }
 
 # --- CORS / CSRF --------------------------------------------------------------

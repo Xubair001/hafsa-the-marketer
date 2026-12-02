@@ -10,8 +10,9 @@ const nextConfig: NextConfig = {
   skipTrailingSlashRedirect: true,
   images: {
     // The local API runs on localhost; Next blocks private IPs unless told otherwise.
-    // Development only: production images come from a public CDN hostname.
-    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production",
+    // Development, and CI test runs of the production build (ALLOW_LOCAL_IMAGES): never real production,
+    // where images come from a public CDN hostname.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV !== "production" || process.env.ALLOW_LOCAL_IMAGES === "true",
     remotePatterns: [
       {
         protocol: backendUrl.protocol.replace(":", "") as "http" | "https",

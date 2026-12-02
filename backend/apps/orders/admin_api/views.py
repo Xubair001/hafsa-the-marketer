@@ -48,7 +48,10 @@ class OrderDetailView(APIView):
 class OrderStatusView(APIView):
     permission_classes = [IsStaffUser]
 
-    @extend_schema(request=serializers.StatusChangeInputSerializer)
+    @extend_schema(
+        request=serializers.StatusChangeInputSerializer,
+        responses={200: serializers.AdminOrderDetailSerializer},
+    )
     def post(self, request: Request, order_id: int) -> Response:
         order = admin_selectors.get_order_for_admin(order_id=order_id)
         if order is None:
@@ -67,7 +70,10 @@ class OrderStatusView(APIView):
 class OrderNoteView(APIView):
     permission_classes = [IsStaffUser]
 
-    @extend_schema(request=serializers.OrderNoteInputSerializer)
+    @extend_schema(
+        request=serializers.OrderNoteInputSerializer,
+        responses={201: serializers.AdminOrderDetailSerializer},
+    )
     def post(self, request: Request, order_id: int) -> Response:
         order = admin_selectors.get_order_for_admin(order_id=order_id)
         if order is None:

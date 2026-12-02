@@ -48,7 +48,10 @@ class CategoryListCreateView(StaffAPIView):
         ).data
         return Response(data)
 
-    @extend_schema(request=serializers.CategoryInputSerializer)
+    @extend_schema(
+        request=serializers.CategoryInputSerializer,
+        responses={201: serializers.AdminCategorySerializer},
+    )
     def post(self, request: Request) -> Response:
         serializer = serializers.CategoryInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -61,7 +64,10 @@ class CategoryListCreateView(StaffAPIView):
 class CategoryDetailView(StaffAPIView):
     parser_classes = ALL_PARSERS
 
-    @extend_schema(request=serializers.CategoryInputSerializer)
+    @extend_schema(
+        request=serializers.CategoryInputSerializer,
+        responses={200: serializers.AdminCategorySerializer},
+    )
     def patch(self, request: Request, category_id: int) -> Response:
         category = admin_selectors.get_category_for_admin(category_id=category_id)
         if category is None:
@@ -90,7 +96,10 @@ class ProductListCreateView(StaffAPIView):
         data = serializers.AdminProductListSerializer(page, many=True, context=context).data
         return paginator.get_paginated_response(data)
 
-    @extend_schema(request=serializers.ProductInputSerializer)
+    @extend_schema(
+        request=serializers.ProductInputSerializer,
+        responses={201: serializers.AdminProductDetailSerializer},
+    )
     def post(self, request: Request) -> Response:
         serializer = serializers.ProductInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -105,7 +114,10 @@ class ProductDetailView(StaffAPIView):
             raise Http404
         return _product_response(request, product_id)
 
-    @extend_schema(request=serializers.ProductUpdateSerializer)
+    @extend_schema(
+        request=serializers.ProductUpdateSerializer,
+        responses={200: serializers.AdminProductDetailSerializer},
+    )
     def patch(self, request: Request, product_id: int) -> Response:
         product = admin_selectors.get_product_for_admin(product_id=product_id)
         if product is None:
@@ -128,7 +140,10 @@ class ProductDetailView(StaffAPIView):
 
 
 class VariantCreateView(StaffAPIView):
-    @extend_schema(request=serializers.VariantInputSerializer)
+    @extend_schema(
+        request=serializers.VariantInputSerializer,
+        responses={201: serializers.AdminProductDetailSerializer},
+    )
     def post(self, request: Request, product_id: int) -> Response:
         product = admin_selectors.get_product_for_admin(product_id=product_id)
         if product is None:
@@ -140,7 +155,10 @@ class VariantCreateView(StaffAPIView):
 
 
 class VariantDetailView(StaffAPIView):
-    @extend_schema(request=serializers.VariantUpdateSerializer)
+    @extend_schema(
+        request=serializers.VariantUpdateSerializer,
+        responses={200: serializers.AdminProductDetailSerializer},
+    )
     def patch(self, request: Request, variant_id: int) -> Response:
         variant = admin_selectors.get_variant_for_admin(variant_id=variant_id)
         if variant is None:
@@ -157,7 +175,10 @@ class VariantDetailView(StaffAPIView):
 class ImageUploadView(StaffAPIView):
     parser_classes = [MultiPartParser, FormParser]
 
-    @extend_schema(request=serializers.ImageUploadSerializer)
+    @extend_schema(
+        request=serializers.ImageUploadSerializer,
+        responses={201: serializers.AdminProductDetailSerializer},
+    )
     def post(self, request: Request, product_id: int) -> Response:
         product = admin_selectors.get_product_for_admin(product_id=product_id)
         if product is None:
@@ -173,7 +194,10 @@ class ImageUploadView(StaffAPIView):
 
 
 class ImageOrderView(StaffAPIView):
-    @extend_schema(request=serializers.ImageOrderSerializer)
+    @extend_schema(
+        request=serializers.ImageOrderSerializer,
+        responses={200: serializers.AdminProductDetailSerializer},
+    )
     def post(self, request: Request, product_id: int) -> Response:
         product = admin_selectors.get_product_for_admin(product_id=product_id)
         if product is None:
@@ -187,7 +211,10 @@ class ImageOrderView(StaffAPIView):
 
 
 class ImageDetailView(StaffAPIView):
-    @extend_schema(request=serializers.ImageUpdateSerializer)
+    @extend_schema(
+        request=serializers.ImageUpdateSerializer,
+        responses={200: serializers.AdminProductDetailSerializer},
+    )
     def patch(self, request: Request, image_id: int) -> Response:
         image = admin_selectors.get_image_for_admin(image_id=image_id)
         if image is None:

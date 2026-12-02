@@ -1,4 +1,5 @@
 from django.http import Http404
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -21,7 +22,7 @@ class VariantStockView(APIView):
 
     permission_classes = [IsStaffUser]
 
-    @extend_schema(request=StockAdjustmentSerializer)
+    @extend_schema(request=StockAdjustmentSerializer, responses={200: OpenApiTypes.OBJECT})
     def post(self, request: Request, variant_id: int) -> Response:
         variant = catalog_admin_selectors.get_variant_for_admin(variant_id=variant_id)
         if variant is None:
