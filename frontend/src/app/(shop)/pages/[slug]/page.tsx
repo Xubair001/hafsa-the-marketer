@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { Container } from "@/components/ui/Container";
+import { Skeleton } from "@/components/ui/Skeleton";
 import { ContactDetails } from "@/features/content/components/ContactDetails";
 import { ContactForm } from "@/features/content/components/ContactForm";
 import { ContentArticle } from "@/features/content/components/ContentArticle";
@@ -19,15 +21,23 @@ export async function generateMetadata({ params }: PageProps<"/pages/[slug]">): 
   return page ? { title: page.title, description: page.description } : { title: "Page not found" };
 }
 
-export default async function ContentPageRoute({ params }: PageProps<"/pages/[slug]">) {
+export default function ContentPageRoute({ params }: PageProps<"/pages/[slug]">) {
+  return (
+    <Suspense fallback={<Container className="max-w-3xl py-12"><Skeleton className="h-96" /></Container>}>
+      <ContentPageBody params={params} />
+    </Suspense>
+  );
+}
+
+async function ContentPageBody({ params }: Pick<PageProps<"/pages/[slug]">, "params">) {
   const { slug } = await params;
   const page = findContentPage(slug);
   if (!page) notFound();
 
-  const isContact = page.kind === "contact";
   const hasDetails = Object.values(STORE_INFO).some(Boolean);
+  const isWide = page.kind === "contact" && hasDetails;
   return (
-    <Container className={`py-12 ${isContact && hasDetails ? "max-w-5xl" : "max-w-3xl"}`}>
+    <Container className={`py-12 ${isWide ? "max-w-5xl" : "max-w-3xl"}`}>
       <header className="mb-10 text-center">
         <h1 className="text-4xl sm:text-5xl">{page.title}</h1>
         <p className="mt-3 text-muted">{page.description}</p>

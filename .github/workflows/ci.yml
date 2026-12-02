@@ -19,7 +19,7 @@ permissions:
 
 env:
   # Throwaway values that exist only inside the CI run. Real secrets never belong in this file.
-  DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-0123456789abcdef
+  DJANGO_SECRET_KEY: ci-only-not-a-real-secret-key-0123456789-abcdefghijklmnopqrstuvwxyz-ABCDEFGHIJKLMNOPQRSTUVWXYZ
   REVALIDATE_SECRET: ci-only-revalidate-secret
 
 jobs:

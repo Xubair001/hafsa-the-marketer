@@ -50,7 +50,7 @@ test.describe("admin access", () => {
     await page.getByLabel("Password").fill(PASSWORD);
     await page.getByRole("button", { name: "Sign in" }).click();
 
-    await expect(page).toHaveURL(/localhost:3010\/account$/);
+    await expect(page).toHaveURL(/localhost:\d+\/account$/);
   });
 });
 

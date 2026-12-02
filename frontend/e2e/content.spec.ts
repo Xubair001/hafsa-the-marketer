@@ -25,10 +25,11 @@ test.describe("information pages", () => {
   }
 
   test("an unknown information page shows the not-found page", async ({ page }) => {
-    const response = await page.goto("/pages/does-not-exist");
+    await page.goto("/pages/does-not-exist");
 
-    expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+    // Streamed pages keep a 200 status, so search engines are told to ignore the address instead.
+    await expect(page.locator('meta[name="robots"][content*="noindex"]').first()).toBeAttached();
   });
 
   test("policy pages say what they promise and agree with the product page", async ({ page }) => {

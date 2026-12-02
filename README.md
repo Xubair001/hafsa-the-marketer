@@ -1,5 +1,7 @@
 # Hafsa - The Marketer
 
+[![CI](https://github.com/Xubair001/hafsa-the-marketer/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/Xubair001/hafsa-the-marketer/actions/workflows/ci.yml)
+
 Online fashion store with a staff admin dashboard.
 
 - **Shop:** browse categories, product pages with sizes and live stock, shopping bag, checkout with cash on delivery, order confirmation, customer accounts.
@@ -58,6 +60,28 @@ pnpm build                                 # production build
 ```
 
 Browser tests prepare the dev database first (test staff login, remove leftovers, restock demo stock).
+
+## Automated checks (GitHub Actions)
+
+Every push to `main` or `dev`, and every pull request into them, runs [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
+See the results on the repository's **Actions** tab; a red cross on a commit or pull request means something needs fixing.
+
+| Job | What it proves |
+| --- | --- |
+| **API** | Code style (ruff), no model change is missing its migration, production settings pass Django's security checks, the API documentation is complete, and all API tests pass against a real PostgreSQL and Redis |
+| **Website** | TypeScript types and lint are clean |
+| **Browser tests** (desktop and phone, in parallel) | The production build of the website, talking to a real API and database, passes every browser test: shopping, checkout, accounts, admin, search, wishlist, contact, and the crawler that checks no link leads to a 404 |
+
+The browser jobs only start once the API and website jobs pass. If a browser test fails, download the **browser-desktop-report** or **browser-phone-report** file from the run: it holds the HTML report, screenshots, traces and the API and website logs.
+
+Run the same checks yourself before pushing: the commands under "Tests and checks" above are exactly what CI runs.
+
+Dependency updates arrive as pull requests from Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)); CI tells you whether each one is safe to merge.
+
+### Recommended repository settings (done once, in GitHub)
+
+1. **Settings > Branches > Add rule** for `main`: require a pull request, and require the status checks **API**, **Website** and **Browser tests (desktop)** / **(phone)** to pass before merging.
+2. **Settings > Actions > General**: keep "Workflow permissions" on read-only.
 
 ## How the pieces fit
 
