@@ -13,8 +13,13 @@ const productCount = async (page: Page) => Number((await page.getByRole("status"
 
 /** On a phone the filters are behind a toggle; on desktop they are always visible. */
 async function openFilters(page: Page) {
+  // The page streams in: wait until the filters exist before deciding whether they need opening.
+  await page.locator("#filters-toggle").waitFor({ state: "attached" });
   const label = page.locator('label[for="filters-toggle"]');
-  if (await label.isVisible()) await label.click();
+  if (await label.isVisible()) {
+    await label.click();
+    await expect(page.locator("#filter-panel")).toBeVisible();
+  }
 }
 
 test.describe("filtering and sorting", () => {
@@ -29,11 +34,12 @@ test.describe("filtering and sorting", () => {
     await expect(page).toHaveURL(/size=XL/);
     const chip = page.getByRole("link", { name: "Remove filter: Size XL" });
     await expect(chip).toBeVisible();
-    expect(await productCount(page)).toBeLessThan(total);
+    await expect.poll(() => productCount(page)).toBeLessThan(total);
 
     await chip.click();
     await expect(page).not.toHaveURL(/size=/);
-    expect(await productCount(page)).toBe(total);
+    // The address changes before the new list has finished arriving, so wait for the count to settle.
+    await expect.poll(() => productCount(page)).toBe(total);
   });
 
   test("a price range only shows pieces inside it, and the range is a removable chip", async ({ page }) => {
