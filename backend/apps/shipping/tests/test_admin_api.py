@@ -40,7 +40,7 @@ def test_staff_can_add_change_and_remove_a_rule():
 
 def test_a_country_can_only_have_one_rule_and_codes_are_checked():
     client = staff_client()
-    ShippingRule.objects.create(name="Pakistan", country_code="PK")
+    ShippingRule.objects.get_or_create(country_code="PK", defaults={"name": "Pakistan"})
 
     duplicate = client.post(
         URL, {"name": "Again", "country_code": "PK", "fee_minor": 1}, format="json"

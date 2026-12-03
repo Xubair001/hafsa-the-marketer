@@ -231,8 +231,9 @@ def test_cancelling_an_order_gives_the_coupon_use_back(db):
 def test_delivery_fee_comes_from_the_shipping_rules(db):
     from apps.shipping.models import ShippingRule
 
-    ShippingRule.objects.create(
-        name="Pakistan", country_code="PK", fee_minor=30_000, free_over_minor=2_000_000
+    ShippingRule.objects.update_or_create(
+        country_code="PK",
+        defaults={"name": "Pakistan", "fee_minor": 30_000, "free_over_minor": 2_000_000},
     )
     small = place(fill_cart(lines=[(make_stocked_variant(code="A-1", price_minor=1_000_000), 1)]))
     big = place(
