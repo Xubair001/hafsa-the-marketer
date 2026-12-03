@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import {
   ADMIN,
@@ -14,10 +14,28 @@ import {
   uniqueProductCode,
 } from "./helpers";
 
+/** Products made here are live in the shop; remove them afterwards so they never crowd the demo pieces off a page. */
+async function removeProducts(page: Page, ids: number[]) {
+  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === "csrftoken")?.value;
+  if (!csrf) return;
+  for (const id of ids) await page.request.delete(`/api/v1/admin/products/${id}/`, { headers: { "X-CSRFToken": csrf } });
+}
+
 test.describe("the owner runs the business", () => {
+  const made: number[] = [];
+  const seed = async (page: Page, product: Parameters<typeof seedPublishedProduct>[1]) => {
+    const created = await seedPublishedProduct(page, product);
+    made.push(created.id);
+    return created;
+  };
+
+  test.afterEach(async ({ page }) => {
+    await removeProducts(page, made.splice(0));
+  });
+
   test("a sale can be started and ended on one product, and the shop follows", async ({ page }) => {
     await signInAsAdmin(page);
-    const product = await seedPublishedProduct(page, { code: uniqueProductCode(), name: "Sale Piece", priceRupees: 10000, stock: 3 });
+    const product = await seed(page, { code: uniqueProductCode(), name: "Sale Piece", priceRupees: 10000, stock: 3 });
 
     await page.goto(`/admin/products/${product.id}`);
     await expect(async () => {
@@ -43,7 +61,7 @@ test.describe("the owner runs the business", () => {
 
   test("every price of a product can be raised by a percentage", async ({ page }) => {
     await signInAsAdmin(page);
-    const product = await seedPublishedProduct(page, { code: uniqueProductCode(), name: "Price Rise", priceRupees: 10000, stock: 2 });
+    const product = await seed(page, { code: uniqueProductCode(), name: "Price Rise", priceRupees: 10000, stock: 2 });
 
     await page.goto(`/admin/products/${product.id}`);
     await expect(async () => {
@@ -60,14 +78,14 @@ test.describe("the owner runs the business", () => {
 
   test("a product can be duplicated as a draft and then deleted from the shop", async ({ page }) => {
     await signInAsAdmin(page);
-    const product = await seedPublishedProduct(page, { code: uniqueProductCode(), name: "Copy Me", priceRupees: 7000, stock: 1 });
+    const product = await seed(page, { code: uniqueProductCode(), name: "Copy Me", priceRupees: 7000, stock: 1 });
 
     await page.goto(`/admin/products/${product.id}`);
     await expect(async () => {
       await page.getByRole("button", { name: "Duplicate as a draft" }).click();
       await expect(page).toHaveURL(new RegExp(`/admin/products/(?!${product.id}$)\\d+$`), { timeout: 3000 });
     }).toPass({ timeout: 15_000 });
-    await expect(page.getByLabel("Visibility")).toHaveValue("draft");
+    await expect(page.getByRole("form", { name: "Product details" }).getByLabel("Visibility")).toHaveValue("draft");
 
     // Delete the original: it leaves the shop.
     await page.goto(`/admin/products/${product.id}`);
@@ -83,8 +101,8 @@ test.describe("the owner runs the business", () => {
   test("several products can be put on sale together from the list", async ({ page }) => {
     await signInAsAdmin(page);
     const tag = uniqueProductCode();
-    const first = await seedPublishedProduct(page, { code: `${tag}-A`, name: "Bulk One", priceRupees: 5000, stock: 1 });
-    await seedPublishedProduct(page, { code: `${tag}-B`, name: "Bulk Two", priceRupees: 6000, stock: 1 });
+    const first = await seed(page, { code: `${tag}-A`, name: "Bulk One", priceRupees: 5000, stock: 1 });
+    await seed(page, { code: `${tag}-B`, name: "Bulk Two", priceRupees: 6000, stock: 1 });
 
     await page.goto(`/admin/products?q=${tag}`);
     await expect(async () => {
@@ -111,7 +129,7 @@ test.describe("the owner runs the business", () => {
     await form.getByRole("button", { name: "Add category" }).click();
     await expect(form.getByRole("status")).toHaveText("Saved.");
 
-    await page.getByText(name).first().click();
+    await page.locator("summary").filter({ hasText: name }).click();
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("form", { name: `Edit ${name}` }).getByRole("button", { name: "Delete category" }).click();
 

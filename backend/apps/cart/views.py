@@ -2,6 +2,7 @@
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
+from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -21,6 +22,8 @@ from .serializers import (
 
 def find_cart(request: Request) -> Cart | None:
     """The signed-in customer's existing bag, if any. Never creates one (safe for GET)."""
+    if not request.user.is_authenticated:
+        return None
     return selectors.get_cart_for_user(user=request.user)
 
 
@@ -43,7 +46,8 @@ def cart_response(
 
 
 class CartView(APIView):
-    permission_classes = [IsSignedIn]
+    # Looking is open so the header badge never errors: a visitor just has an empty bag.
+    permission_classes = [AllowAny]
 
     @extend_schema(responses={200: CartSerializer})
     def get(self, request: Request) -> Response:

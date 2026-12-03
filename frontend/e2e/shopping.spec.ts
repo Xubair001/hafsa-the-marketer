@@ -61,7 +61,7 @@ test.describe("product page and shopping bag", () => {
     const page = await visitor.newPage();
 
     await page.goto("/cart");
-    await expect(page).toHaveURL(/\/login\?next=%2Fcart/);
+    await expect(page).toHaveURL(/\/login\?next=\/cart/);
     await expect(page.getByText("Please sign in or create an account")).toBeVisible();
 
     await page.goto("/products/np-900");

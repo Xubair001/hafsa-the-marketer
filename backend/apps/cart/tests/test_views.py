@@ -71,11 +71,11 @@ def test_two_customers_have_separate_bags(variant):
     assert second.get(reverse("api_v1:cart:detail")).json()["item_count"] == 0
 
 
-def test_a_visitor_who_is_not_signed_in_cannot_use_the_bag(variant):
+def test_a_visitor_who_is_not_signed_in_cannot_change_the_bag(variant):
     visitor = APIClient()
 
+    assert visitor.get(reverse("api_v1:cart:detail")).json()["item_count"] == 0  # looking is fine
     for response in (
-        visitor.get(reverse("api_v1:cart:detail")),
         _add(visitor, variant),
         visitor.post(reverse("api_v1:cart:coupon"), {"code": "X"}, format="json"),
     ):

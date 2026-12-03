@@ -71,7 +71,7 @@ test.describe("admin overview", () => {
 });
 
 test.describe("customers", () => {
-  test("a guest who ordered appears with their order count, and links to their orders", async ({ page, request }) => {
+  test("a customer who ordered appears with their order count, and links to their orders", async ({ page, request }) => {
     const product = await findProduct(request, hasStockFor(1));
     const email = uniqueEmail();
     const number = await placeOrder(page, product.slug, email);
@@ -83,7 +83,7 @@ test.describe("customers", () => {
 
     const row = page.getByRole("row", { name: new RegExp(email.replace("+", "\\+")) });
     await expect(row).toBeVisible();
-    await expect(row.getByText("Guest")).toBeVisible();
+    await expect(row.getByText("Account")).toBeVisible();
     await row.getByRole("link").first().click();
     await expect(page.getByRole("link", { name: number })).toBeVisible();
   });
