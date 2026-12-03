@@ -108,3 +108,40 @@ def test_guest_bag_follows_a_new_customer_after_sign_up(api_client, variant):
     )
 
     assert api_client.get(reverse("api_v1:cart:detail")).json()["item_count"] == 1
+
+
+def test_a_coupon_code_can_be_applied_and_removed_from_the_bag(db):
+    from apps.coupons.tests.factories import make_coupon
+    from apps.orders.tests.factories import make_stocked_variant
+
+    make_coupon(value=20)
+    variant = make_stocked_variant(code="A-1", price_minor=1_000_000)
+    client = APIClient()
+    client.post("/api/v1/cart/items/", {"variant_id": variant.pk, "quantity": 1}, format="json")
+
+    applied = client.post("/api/v1/cart/coupon/", {"code": "welcome10"}, format="json").json()
+    assert (applied["coupon_code"], applied["discount_minor"], applied["total_minor"]) == (
+        "WELCOME10",
+        200_000,
+        800_000,
+    )
+
+    removed = client.delete("/api/v1/cart/coupon/").json()
+    assert (removed["coupon_code"], removed["discount_minor"], removed["total_minor"]) == (
+        "",
+        0,
+        1_000_000,
+    )
+
+
+def test_a_wrong_code_is_refused_with_a_clear_message(db):
+    from apps.orders.tests.factories import make_stocked_variant
+
+    variant = make_stocked_variant(code="A-1")
+    client = APIClient()
+    client.post("/api/v1/cart/items/", {"variant_id": variant.pk, "quantity": 1}, format="json")
+
+    response = client.post("/api/v1/cart/coupon/", {"code": "NOPE"}, format="json")
+
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "coupon_not_valid"

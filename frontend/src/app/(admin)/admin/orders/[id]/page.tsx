@@ -56,9 +56,17 @@ async function OrderContent({ params }: Pick<PageProps<"/admin/orders/[id]">, "p
             </table>
             <dl className="mt-4 space-y-1 border-t border-line pt-4 text-sm">
               <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(order.subtotal_minor, order.currency)}</dd></div>
+              {order.discount_minor > 0 && (
+                <div className="flex justify-between text-success"><dt>Discount{order.coupon_code && ` (${order.coupon_code})`}</dt><dd>&minus;{formatPrice(order.discount_minor, order.currency)}</dd></div>
+              )}
               <div className="flex justify-between text-muted"><dt>Shipping</dt><dd>{order.shipping_minor ? formatPrice(order.shipping_minor, order.currency) : "Free"}</dd></div>
               <div className="flex justify-between pt-2 text-lg"><dt>Total</dt><dd>{formatPrice(order.total_minor, order.currency)}</dd></div>
             </dl>
+            <p className="mt-4 text-right">
+              <Link href={`/orders/${order.public_id}/invoice`} className="border-b border-accent pb-0.5 text-xs uppercase tracking-[0.18em] hover:text-accent-strong">
+                Open invoice
+              </Link>
+            </p>
           </section>
 
           <section className={CARD} aria-labelledby="timeline-heading">

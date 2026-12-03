@@ -7,6 +7,8 @@ from django.db import transaction
 from apps.cart import selectors as cart_selectors
 from apps.cart import services as cart_services
 from apps.cart.models import Cart
+from apps.coupons import services as coupon_services
+from apps.coupons.exceptions import CouponNotValidError
 from apps.inventory import services as inventory_services
 from apps.inventory.exceptions import InsufficientStockError
 
@@ -18,7 +20,7 @@ from .exceptions import (
     PaymentMethodNotAllowedError,
 )
 from .models import Order, OrderItem, OrderStatusChange
-from .pricing import DOMESTIC_COUNTRY_CODE, shipping_fee_minor
+from .pricing import DOMESTIC_COUNTRY_CODE
 from .tasks import send_order_confirmation_email
 
 
@@ -67,14 +69,13 @@ def place_order(
     submitting twice at once creates one order, not two.
     """
     locked_cart = cart_services.get_locked_cart(cart_id=cart.pk)
-    summary = cart_selectors.build_cart_summary(cart=locked_cart)
+    summary = cart_selectors.build_cart_summary(cart=locked_cart, country_code=address.country_code)
     if not summary.lines:
         raise EmptyCartError("Your bag is empty.")
+    if summary.coupon_problem:
+        # Never quietly charge full price when the customer expected a discount.
+        raise CouponNotValidError(f"{summary.coupon_problem} Remove the code to continue.")
     _ensure_payment_method_allowed(payment_method=payment_method, address=address)
-
-    shipping_minor = shipping_fee_minor(
-        subtotal_minor=summary.subtotal_minor, country_code=address.country_code
-    )
     order = Order.objects.create(
         user=user,
         email=customer.email.lower(),
@@ -89,10 +90,19 @@ def place_order(
         country_code=address.country_code,
         currency=summary.currency,
         subtotal_minor=summary.subtotal_minor,
-        shipping_minor=shipping_minor,
-        total_minor=summary.subtotal_minor + shipping_minor,
+        shipping_minor=summary.shipping_minor,
+        discount_minor=summary.discount_minor,
+        coupon_code=summary.coupon_code,
+        total_minor=summary.total_minor,
         customer_note=customer_note,
     )
+    if locked_cart.coupon_id and summary.discount_minor:
+        coupon_services.redeem(
+            coupon=locked_cart.coupon,
+            order=order,
+            email=order.email,
+            discount_minor=summary.discount_minor,
+        )
 
     for line in summary.lines:
         variant = line.item.variant
@@ -171,6 +181,7 @@ def change_order_status(*, order: Order, new_status: str, actor, note: str = "")
 
     if new_status in STOCK_RETURNING_STATUSES:
         inventory_services.return_sold_stock(reference=order.number, actor=actor)
+        coupon_services.release_redemption(order=order)
 
     OrderStatusChange.objects.create(
         order=order,

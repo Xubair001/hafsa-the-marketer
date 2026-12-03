@@ -8,6 +8,7 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { TextField } from "@/components/ui/TextField";
 import { fetchCart } from "@/features/cart/api/cart-requests";
+import { OrderTotals } from "@/features/cart/components/OrderTotals";
 import type { Cart } from "@/features/cart/types";
 import { ApiRequestError, apiPost } from "@/lib/api-browser";
 import { formatPrice } from "@/lib/format-price";
@@ -181,17 +182,24 @@ export function CheckoutForm({ prefill, canSaveAddress = false }: { prefill: Che
             </li>
           ))}
         </ul>
-        <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-          <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(cart.subtotal_minor, cart.currency)}</dd></div>
-          <div className="flex justify-between text-muted"><dt>Shipping</dt><dd>Free</dd></div>
-        </dl>
-        <p className="mt-4 flex justify-between border-t border-line pt-4 text-lg">
-          <span>Total</span>
-          <span>{formatPrice(cart.subtotal_minor, cart.currency)}</span>
-        </p>
-        <Button type="submit" size="lg" fullWidth className="mt-6" isLoading={isSubmitting} disabled={cart.has_unavailable_lines}>
+        <div className="mt-4 border-t border-line pt-4">
+          <OrderTotals
+            subtotalMinor={cart.subtotal_minor}
+            discountMinor={cart.discount_minor}
+            couponCode={cart.coupon_code}
+            shippingMinor={cart.shipping_minor}
+            totalMinor={cart.total_minor}
+            currency={cart.currency}
+          />
+        </div>
+        <Button type="submit" size="lg" fullWidth className="mt-6" isLoading={isSubmitting} disabled={cart.has_unavailable_lines || Boolean(cart.coupon_problem)}>
           {isSubmitting ? "Placing order..." : "Place order"}
         </Button>
+        {cart.coupon_problem && (
+          <p role="alert" className="mt-3 text-sm text-danger">
+            {cart.coupon_problem} <Link href="/cart" className="border-b border-current">Review your bag</Link>
+          </p>
+        )}
         {cart.has_unavailable_lines && (
           <p className="mt-3 text-sm text-danger">
             Some items are unavailable. <Link href="/cart" className="border-b border-current">Review your bag</Link>

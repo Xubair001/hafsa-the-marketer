@@ -53,6 +53,9 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
         </ul>
         <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
           <div className="flex justify-between"><dt>Subtotal</dt><dd>{formatPrice(order.subtotal_minor, order.currency)}</dd></div>
+          {order.discount_minor > 0 && (
+            <div className="flex justify-between text-success"><dt>Discount{order.coupon_code && ` (${order.coupon_code})`}</dt><dd>&minus;{formatPrice(order.discount_minor, order.currency)}</dd></div>
+          )}
           <div className="flex justify-between text-muted"><dt>Shipping</dt><dd>{order.shipping_minor === 0 ? "Free" : formatPrice(order.shipping_minor, order.currency)}</dd></div>
           <div className="flex justify-between pt-2 text-lg"><dt>Total</dt><dd>{formatPrice(order.total_minor, order.currency)}</dd></div>
         </dl>
@@ -73,7 +76,8 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
         </div>
       </dl>
 
-      <div className="mt-12 text-center">
+      <div className="mt-12 flex flex-wrap justify-center gap-4">
+        <ButtonLink href={`/orders/${order.public_id}/invoice`} variant="outline">View invoice</ButtonLink>
         <ButtonLink href="/collections/all?ordering=-newest" variant="outline">Continue shopping</ButtonLink>
       </div>
     </>

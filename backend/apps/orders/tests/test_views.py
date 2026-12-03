@@ -134,3 +134,16 @@ def test_card_payment_is_refused_with_a_clear_code(api_client):
 
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "payment_method_not_allowed"
+
+
+def test_the_invoice_shows_the_full_address_but_never_the_phone_or_email(db):
+    from apps.orders.tests.factories import fill_cart, make_stocked_variant, place
+
+    order = place(fill_cart(lines=[(make_stocked_variant(code="A-1"), 1)]))
+
+    response = APIClient().get(f"/api/v1/orders/{order.public_id}/invoice/")
+
+    body = response.json()
+    assert response.status_code == 200
+    assert body["delivery_address"]["line_1"] == "12 Garden Road"
+    assert "email" not in body and "phone_number" not in body

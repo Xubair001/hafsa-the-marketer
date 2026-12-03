@@ -7,7 +7,7 @@ import {
   throwIfFailed,
 } from "@/lib/api-browser";
 
-import type { AdminCategory, AdminProductDetail } from "../types";
+import type { AdminCategory, AdminCoupon, AdminProductDetail, AdminShippingRule } from "../types";
 
 export type ProductPayload = {
   code: string;
@@ -84,3 +84,37 @@ async function apiUploadPatch<T>(path: string, form: FormData): Promise<T> {
   await throwIfFailed(response);
   return (await response.json()) as T;
 }
+
+export type CouponPayload = {
+  code: string;
+  description: string;
+  kind: "percent" | "fixed";
+  value: number;
+  min_subtotal_minor: number;
+  max_discount_minor: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  usage_limit: number | null;
+  is_active: boolean;
+};
+
+export const createCoupon = (payload: CouponPayload) => apiPost<AdminCoupon>("/admin/coupons/", payload);
+
+export const updateCoupon = (id: number, payload: Partial<CouponPayload>) =>
+  apiPatch<AdminCoupon>(`/admin/coupons/${id}/`, payload);
+
+export type ShippingRulePayload = {
+  name: string;
+  country_code: string;
+  fee_minor: number;
+  free_over_minor: number | null;
+  is_active: boolean;
+};
+
+export const createShippingRule = (payload: ShippingRulePayload) =>
+  apiPost<AdminShippingRule>("/admin/shipping-rules/", payload);
+
+export const updateShippingRule = (id: number, payload: Partial<ShippingRulePayload>) =>
+  apiPatch<AdminShippingRule>(`/admin/shipping-rules/${id}/`, payload);
+
+export const deleteShippingRule = (id: number) => apiDelete<void>(`/admin/shipping-rules/${id}/`);

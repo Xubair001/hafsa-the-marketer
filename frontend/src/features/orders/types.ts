@@ -19,10 +19,23 @@ export type OrderDetail = {
   subtotal_minor: number;
   shipping_minor: number;
   discount_minor: number;
+  coupon_code: string;
   total_minor: number;
   created_at: string;
   delivery_to: { recipient_name: string; city: string };
   items: OrderItem[];
+};
+
+export type OrderInvoice = OrderDetail & {
+  delivery_address: {
+    recipient_name: string;
+    line_1: string;
+    line_2: string;
+    city: string;
+    state_or_province: string;
+    postal_code: string;
+    country_code: string;
+  };
 };
 
 export type OrderSummary = {

@@ -18,5 +18,11 @@ export type Cart = {
   item_count: number;
   subtotal_minor: number;
   currency: string;
+  coupon_code: string;
+  discount_minor: number;
+  /** Why the coupon on the bag is not working right now (empty when it is). */
+  coupon_problem: string;
+  shipping_minor: number;
+  total_minor: number;
   has_unavailable_lines: boolean;
 };

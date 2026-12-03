@@ -39,7 +39,7 @@ Dependency direction (never reverse): `views -> services / selectors -> models`.
   reaching into its models directly for writes.
 - Cross-cutting code lives in `apps/core` (base models, pagination, exceptions, permissions, utilities).
 
-Domains: `core`, `accounts`, `catalog`, `inventory`, `cart`, `orders`, `payments`, `shipping`, `content`,
+Domains: `core`, `accounts`, `catalog`, `inventory`, `cart`, `orders`, `payments`, `shipping`, `coupons`, `content`,
 `notifications`, `search`.
 
 ### Frontend: feature modules

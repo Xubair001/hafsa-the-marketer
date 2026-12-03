@@ -66,6 +66,7 @@ class OrderDetailSerializer(serializers.ModelSerializer):
             "subtotal_minor",
             "shipping_minor",
             "discount_minor",
+            "coupon_code",
             "total_minor",
             "created_at",
             "delivery_to",
@@ -75,6 +76,27 @@ class OrderDetailSerializer(serializers.ModelSerializer):
 
     def get_delivery_to(self, order: Order) -> dict:
         return {"recipient_name": order.recipient_name, "city": order.city}
+
+
+class OrderInvoiceSerializer(OrderDetailSerializer):
+    """Everything printed on an invoice: the full delivery address, but still no phone or email."""
+
+    delivery_address = serializers.SerializerMethodField()
+
+    class Meta(OrderDetailSerializer.Meta):
+        fields = OrderDetailSerializer.Meta.fields + ("delivery_address",)
+        read_only_fields = fields
+
+    def get_delivery_address(self, order: Order) -> dict:
+        return {
+            "recipient_name": order.recipient_name,
+            "line_1": order.line_1,
+            "line_2": order.line_2,
+            "city": order.city,
+            "state_or_province": order.state_or_province,
+            "postal_code": order.postal_code,
+            "country_code": order.country_code,
+        }
 
 
 class OrderSummarySerializer(serializers.ModelSerializer):

@@ -11,6 +11,10 @@ class AddItemInputSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1, max_value=MAX_QUANTITY_PER_LINE, default=1)
 
 
+class ApplyCouponInputSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=32)
+
+
 class UpdateItemInputSerializer(serializers.Serializer):
     quantity = serializers.IntegerField(min_value=1, max_value=MAX_QUANTITY_PER_LINE)
 
@@ -43,6 +47,11 @@ class CartSerializer(serializers.Serializer):
     item_count = serializers.IntegerField()
     subtotal_minor = serializers.IntegerField()
     currency = serializers.CharField()
+    coupon_code = serializers.CharField()
+    discount_minor = serializers.IntegerField()
+    coupon_problem = serializers.CharField()
+    shipping_minor = serializers.IntegerField()
+    total_minor = serializers.IntegerField()
     has_unavailable_lines = serializers.BooleanField()
 
     @classmethod

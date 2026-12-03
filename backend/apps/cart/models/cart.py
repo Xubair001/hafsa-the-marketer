@@ -16,6 +16,9 @@ class Cart(TimeStampedModel):
         related_name="cart",
     )
     session_key = models.CharField(max_length=40, null=True, blank=True, unique=True)
+    coupon = models.ForeignKey(
+        "coupons.Coupon", null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
 
     class Meta:
         constraints = [

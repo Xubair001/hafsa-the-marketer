@@ -77,6 +77,7 @@ class AdminOrderDetailSerializer(AdminOrderListSerializer):
             "subtotal_minor",
             "shipping_minor",
             "discount_minor",
+            "coupon_code",
             "customer_note",
             "items",
             "history",

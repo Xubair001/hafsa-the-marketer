@@ -4,6 +4,8 @@ import { fetchAsVisitor } from "@/lib/api-visitor";
 
 import type {
   AdminCategory,
+  AdminCoupon,
+  AdminShippingRule,
   AdminMessage,
   AdminOrderDetail,
   AdminOrderListItem,
@@ -48,3 +50,8 @@ export const getAdminCategories = () => getOrNotFound<AdminCategory[]>("/admin/c
 
 export const getAdminMessages = (query: Query) =>
   getOrNotFound<Paginated<AdminMessage>>(withQuery("/admin/messages/", query));
+
+export const getAdminCoupons = (query: Query) =>
+  getOrNotFound<Paginated<AdminCoupon>>(withQuery("/admin/coupons/", query));
+
+export const getAdminShippingRules = () => getOrNotFound<AdminShippingRule[]>("/admin/shipping-rules/");

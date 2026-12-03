@@ -39,6 +39,7 @@ export type AdminOrderDetail = AdminOrderListItem & {
   subtotal_minor: number;
   shipping_minor: number;
   discount_minor: number;
+  coupon_code: string;
   customer_note: string;
   items: { product_name: string; product_code: string; sku: string; size: string; quantity: number; unit_price_minor: number; line_total_minor: number }[];
   history: { from_status: string; to_status: string; note: string; changed_by: string | null; created_at: string }[];
@@ -141,4 +142,29 @@ export type AdminMessage = {
   resolved_at: string | null;
   resolved_by_email: string | null;
   created_at: string;
+};
+
+export type AdminCoupon = {
+  id: number;
+  code: string;
+  description: string;
+  kind: "percent" | "fixed";
+  value: number;
+  min_subtotal_minor: number;
+  max_discount_minor: number | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  usage_limit: number | null;
+  times_used: number;
+  is_active: boolean;
+  created_at: string;
+};
+
+export type AdminShippingRule = {
+  id: number;
+  name: string;
+  country_code: string;
+  fee_minor: number;
+  free_over_minor: number | null;
+  is_active: boolean;
 };

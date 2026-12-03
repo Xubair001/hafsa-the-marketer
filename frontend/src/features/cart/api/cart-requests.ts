@@ -18,3 +18,8 @@ export const setCartItemQuantity = async (itemId: number, quantity: number): Pro
 
 export const removeCartItem = async (itemId: number): Promise<Cart> =>
   announce(await apiDelete<Cart>(`/cart/items/${itemId}/`));
+
+export const applyCoupon = async (code: string): Promise<Cart> =>
+  announce(await apiPost<Cart>("/cart/coupon/", { code }));
+
+export const removeCoupon = async (): Promise<Cart> => announce(await apiDelete<Cart>("/cart/coupon/"));

@@ -42,6 +42,8 @@ INSTALLED_APPS = [
     "apps.dashboard",
     "apps.content",
     "apps.wishlist",
+    "apps.shipping",
+    "apps.coupons",
 ]
 
 MIDDLEWARE = [

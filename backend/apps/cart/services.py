@@ -3,6 +3,7 @@
 from django.db import IntegrityError, transaction
 
 from apps.catalog import selectors as catalog_selectors
+from apps.coupons import services as coupon_services
 from apps.inventory import selectors as inventory_selectors
 
 from . import selectors
@@ -89,6 +90,9 @@ def get_locked_cart(*, cart_id: int) -> Cart:
 
 def clear_cart(*, cart: Cart) -> None:
     cart.items.all().delete()
+    if cart.coupon_id:
+        cart.coupon = None
+        cart.save(update_fields=["coupon", "updated_at"])
 
 
 @transaction.atomic
@@ -110,5 +114,23 @@ def merge_guest_cart_into_user_cart(*, session_key: str, user) -> Cart:
                 variant_id=guest_item.variant_id,
                 quantity=min(guest_item.quantity, MAX_QUANTITY_PER_LINE),
             )
+    if guest_cart.coupon_id and not user_cart.coupon_id:
+        user_cart.coupon_id = guest_cart.coupon_id
+        user_cart.save(update_fields=["coupon", "updated_at"])
     guest_cart.delete()
     return user_cart
+
+
+def apply_coupon(*, cart: Cart, code: str) -> Cart:
+    """Attach a coupon code to the bag, if it works for what is in the bag right now."""
+    summary = selectors.build_cart_summary(cart=cart)
+    coupon = coupon_services.validate_code(code=code, subtotal_minor=summary.subtotal_minor)
+    cart.coupon = coupon
+    cart.save(update_fields=["coupon", "updated_at"])
+    return cart
+
+
+def remove_coupon(*, cart: Cart) -> Cart:
+    cart.coupon = None
+    cart.save(update_fields=["coupon", "updated_at"])
+    return cart

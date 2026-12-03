@@ -11,6 +11,8 @@ import { formatPrice } from "@/lib/format-price";
 
 import { fetchCart, removeCartItem, setCartItemQuantity } from "../api/cart-requests";
 import type { Cart, CartLine } from "../types";
+import { CouponBox } from "./CouponBox";
+import { OrderTotals } from "./OrderTotals";
 
 const SIZE_LABELS: Record<string, string> = { UNSTITCHED: "Unstitched", FREE: "Free size" };
 
@@ -86,24 +88,20 @@ export function CartView() {
 
       <aside aria-labelledby="summary-heading" className="h-fit bg-surface p-6">
         <h2 id="summary-heading" className="mb-4 text-2xl">Order summary</h2>
-        <dl className="space-y-2 text-sm">
-          <div className="flex justify-between">
-            <dt>Subtotal ({cart.item_count} {cart.item_count === 1 ? "item" : "items"})</dt>
-            <dd>{formatPrice(cart.subtotal_minor, cart.currency)}</dd>
-          </div>
-          <div className="flex justify-between text-muted">
-            <dt>Shipping</dt>
-            <dd>Free</dd>
-          </div>
-        </dl>
-        <p className="mt-4 flex justify-between border-t border-line pt-4 text-lg">
-          <span>Total</span>
-          <span>{formatPrice(cart.subtotal_minor, cart.currency)}</span>
-        </p>
+        <OrderTotals
+          subtotalMinor={cart.subtotal_minor}
+          subtotalLabel={`Subtotal (${cart.item_count} ${cart.item_count === 1 ? "item" : "items"})`}
+          discountMinor={cart.discount_minor}
+          couponCode={cart.coupon_code}
+          shippingMinor={cart.shipping_minor}
+          totalMinor={cart.total_minor}
+          currency={cart.currency}
+        />
+        <CouponBox cart={cart} onChange={setCart} />
         <ButtonLink
           href="/checkout"
-          className={`mt-6 w-full ${cart.has_unavailable_lines ? "pointer-events-none opacity-50" : ""}`}
-          aria-disabled={cart.has_unavailable_lines}
+          className={`mt-6 w-full ${cart.has_unavailable_lines || cart.coupon_problem ? "pointer-events-none opacity-50" : ""}`}
+          aria-disabled={cart.has_unavailable_lines || Boolean(cart.coupon_problem)}
         >
           Checkout
         </ButtonLink>

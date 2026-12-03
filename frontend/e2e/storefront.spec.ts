@@ -14,6 +14,7 @@ test.describe("storefront", () => {
     await page.goto("/collections/pret");
 
     await expect(page.getByRole("heading", { level: 1, name: "Pret" })).toBeVisible();
+    await expect(page.locator("article").first()).toBeVisible(); // the list streams in after the heading
     // Throwaway products made by the admin tests (E2E-...) may be live while this runs; ignore them.
     const allCodes = await page.locator("article p.uppercase").allTextContents();
     const productCodes = allCodes.filter((code) => !code.startsWith("E2E-"));

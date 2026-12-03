@@ -9,6 +9,8 @@ import { fetchProductsPage } from "../api/fetch-products-page";
 import type { ProductListItem, ProductQuery } from "../types";
 import { ProductGrid } from "./ProductGrid";
 
+/** How far before the end of the list (in pixels) the next batch starts loading. */
+const LOAD_AHEAD_PX = 900;
 /** Remembered lists older than this are ignored (the catalog may have changed). */
 const MAX_REMEMBERED_AGE_MS = 20 * 60 * 1000;
 
@@ -139,23 +141,30 @@ export function InfiniteProductGrid({
     };
   }, [isEnhanced, items, nextPage, hasMore, initialProducts, storageKey]);
 
-  // Load the next page just before the visitor reaches the end of the list.
+  // Load the next batch just before the visitor reaches the end of the list.
+  // This watches the scroll position itself instead of using IntersectionObserver: that only reports
+  // a change, so jumping straight to the footer (End key, dragging the scrollbar) would skip the trigger.
   const isAutoLoading = isEnhanced && hasMore && status !== "error";
   useEffect(() => {
-    const element = sentinel.current;
-    if (!isAutoLoading || !element) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Also when the end of the list is already above the screen (the visitor jumped to the footer).
-        const reached = entries[0].isIntersecting || entries[0].boundingClientRect.top < 0;
-        if (reached && !isLoading.current) {
-          void loadMore();
-        }
-      },
-      { rootMargin: "900px 0px" },
-    );
-    observer.observe(element);
-    return () => observer.disconnect();
+    if (!isAutoLoading) return;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      const end = sentinel.current;
+      if (!end || isLoading.current) return;
+      if (end.getBoundingClientRect().top < window.innerHeight + LOAD_AHEAD_PX) void loadMore();
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule(); // the list may already be short enough to need the next batch
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, [isAutoLoading, loadMore, items.length]);
 
   const skeletons =

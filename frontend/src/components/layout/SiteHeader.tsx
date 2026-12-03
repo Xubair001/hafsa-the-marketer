@@ -16,7 +16,7 @@ export async function SiteHeader() {
   const categories = await getCategoryTree();
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
+    <header className="print:hidden sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
       <Container>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center py-3 lg:py-5">
           <div className="flex items-center">

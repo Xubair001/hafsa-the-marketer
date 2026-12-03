@@ -7,9 +7,16 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.coupons.exceptions import CouponNotValidError
+
 from . import selectors, services
 from .models import Cart
-from .serializers import AddItemInputSerializer, CartSerializer, UpdateItemInputSerializer
+from .serializers import (
+    AddItemInputSerializer,
+    ApplyCouponInputSerializer,
+    CartSerializer,
+    UpdateItemInputSerializer,
+)
 
 
 def find_cart(request: Request) -> Cart | None:
@@ -30,10 +37,16 @@ def resolve_cart(request: Request) -> Cart:
     return services.get_or_create_cart(session_key=request.session.session_key)
 
 
+def _country_code(request: Request) -> str:
+    """Delivery country for the shipping estimate (defaults to Pakistan)."""
+    code = request.query_params.get("country", "PK").upper()
+    return code if len(code) == 2 and code.isalpha() else "PK"
+
+
 def cart_response(
     request: Request, cart: Cart, *, status_code: int = status.HTTP_200_OK
 ) -> Response:
-    summary = selectors.build_cart_summary(cart=cart)
+    summary = selectors.build_cart_summary(cart=cart, country_code=_country_code(request))
     return Response(CartSerializer.for_summary(summary, request=request).data, status=status_code)
 
 
@@ -73,4 +86,26 @@ class CartItemDetailView(APIView):
     def delete(self, request: Request, item_id: int) -> Response:
         cart = resolve_cart(request)
         services.remove_item(cart=cart, item_id=item_id)
+        return cart_response(request, cart)
+
+
+class CartCouponView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = "checkout"  # stops people guessing codes
+
+    @extend_schema(request=ApplyCouponInputSerializer, responses={200: CartSerializer})
+    def post(self, request: Request) -> Response:
+        serializer = ApplyCouponInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        cart = find_cart(request)
+        if cart is None:
+            raise CouponNotValidError("Add something to your bag before using a code.")
+        services.apply_coupon(cart=cart, code=serializer.validated_data["code"])
+        return cart_response(request, cart)
+
+    @extend_schema(responses={200: CartSerializer})
+    def delete(self, request: Request) -> Response:
+        cart = find_cart(request)
+        if cart is not None:
+            services.remove_coupon(cart=cart)
         return cart_response(request, cart)

@@ -14,7 +14,12 @@ from apps.cart.views import find_cart
 
 from . import selectors, services
 from .exceptions import EmptyCartError, OrderNotFoundError
-from .serializers import CheckoutInputSerializer, OrderDetailSerializer, OrderSummarySerializer
+from .serializers import (
+    CheckoutInputSerializer,
+    OrderDetailSerializer,
+    OrderInvoiceSerializer,
+    OrderSummarySerializer,
+)
 
 
 class OrderListCreateView(APIView):
@@ -68,3 +73,14 @@ class OrderDetailView(APIView):
         if order is None:
             raise OrderNotFoundError("We could not find that order.")
         return Response(OrderDetailSerializer(order).data)
+
+
+class OrderInvoiceView(APIView):
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: OrderInvoiceSerializer})
+    def get(self, request: Request, public_id: uuid.UUID) -> Response:
+        order = selectors.get_order_by_public_id(public_id=public_id)
+        if order is None:
+            raise OrderNotFoundError("We could not find that order.")
+        return Response(OrderInvoiceSerializer(order).data)

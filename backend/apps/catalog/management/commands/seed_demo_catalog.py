@@ -14,6 +14,8 @@ from django.utils.text import slugify
 
 from apps.catalog.enums import ProductStatus, VariantSize
 from apps.catalog.models import Category, Product, ProductImage, ProductVariant
+from apps.coupons.enums import CouponKind
+from apps.coupons.models import Coupon
 from apps.inventory import services as inventory_services
 from apps.inventory.models import Location, StockLevel
 
@@ -61,6 +63,7 @@ PRODUCT_NAMES = [
 CODE_PREFIX = {"Unstitched": "NU", "Pret": "NP", "Luxury Pret": "NL", "Daily Wear": "NE"}
 FABRICS = ["Chiffon", "Raw silk", "Organza", "Cotton net", "Lawn", "Jacquard"]
 PRICE_STEPS_PKR = [8450, 11000, 12500, 14000, 16500, 18500, 22500]
+DEMO_COUPON_CODE = "WELCOME10"
 RESTOCK_LEVEL = 6
 # One demo piece always has a size that is sold out, so that state can be seen and tested.
 SOLD_OUT_DEMO_CODE = "NP-900"
@@ -102,6 +105,14 @@ class Command(BaseCommand):
             location = self._ensure_location()
             leaf_categories = self._create_categories()
             created = self._create_products(generator, leaf_categories, location)
+            Coupon.objects.get_or_create(
+                code=DEMO_COUPON_CODE,
+                defaults={
+                    "description": "Demo: 10% off",
+                    "kind": CouponKind.PERCENT,
+                    "value": 10,
+                },
+            )
         self.stdout.write(self.style.SUCCESS(f"Demo catalog ready: {created} new products."))
 
     def _restock(self) -> None:

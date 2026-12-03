@@ -43,6 +43,7 @@ class Order(TimeStampedModel):
     subtotal_minor = models.PositiveIntegerField()
     shipping_minor = models.PositiveIntegerField(default=0)
     discount_minor = models.PositiveIntegerField(default=0)
+    coupon_code = models.CharField(max_length=32, blank=True)
     total_minor = models.PositiveIntegerField()
 
     customer_note = models.TextField(blank=True)

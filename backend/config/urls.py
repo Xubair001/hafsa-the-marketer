@@ -13,6 +13,8 @@ admin_api_patterns = [
     path("", include("apps.inventory.admin_api.urls")),
     path("", include("apps.orders.admin_api.urls")),
     path("", include("apps.content.admin_api.urls")),
+    path("", include("apps.shipping.admin_api.urls")),
+    path("", include("apps.coupons.admin_api.urls")),
 ]
 
 api_v1_patterns = [

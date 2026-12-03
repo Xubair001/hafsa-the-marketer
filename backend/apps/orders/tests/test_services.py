@@ -170,3 +170,77 @@ def test_submitting_checkout_twice_at_once_creates_one_order():
 
 def test_default_address_fields_are_pakistan():
     assert ADDRESS.country_code == "PK"
+
+
+def test_a_coupon_reduces_the_total_and_is_counted(db):
+    from apps.coupons.models import Coupon
+    from apps.coupons.tests.factories import make_coupon
+
+    coupon = make_coupon(value=10)
+    cart = fill_cart(lines=[(make_stocked_variant(code="A-1", price_minor=2_000_000), 1)])
+    cart.coupon = coupon
+    cart.save()
+
+    order = place(cart)
+
+    assert (order.subtotal_minor, order.discount_minor, order.total_minor) == (
+        2_000_000,
+        200_000,
+        1_800_000,
+    )
+    assert order.coupon_code == "WELCOME10"
+    assert Coupon.objects.get(pk=coupon.pk).times_used == 1
+    cart.refresh_from_db()
+    assert cart.coupon is None
+
+
+def test_an_order_is_refused_when_the_coupon_stopped_working(db):
+    from apps.coupons.exceptions import CouponNotValidError
+    from apps.coupons.tests.factories import make_coupon
+
+    coupon = make_coupon(min_subtotal_minor=1_500_000)
+    cart = fill_cart(lines=[(make_stocked_variant(code="A-1", price_minor=2_000_000), 1)])
+    cart.coupon = coupon
+    cart.save()
+    coupon.min_subtotal_minor = 9_000_000  # the shop raised the minimum after the code was added
+    coupon.save()
+
+    with pytest.raises(CouponNotValidError, match="Remove the code"):
+        place(cart)
+    assert Order.objects.count() == 0
+
+
+def test_cancelling_an_order_gives_the_coupon_use_back(db):
+    from apps.accounts.tests.factories import make_user
+    from apps.coupons.models import Coupon
+    from apps.coupons.tests.factories import make_coupon
+
+    coupon = make_coupon(usage_limit=1)
+    cart = fill_cart(lines=[(make_stocked_variant(code="A-1"), 1)])
+    cart.coupon = coupon
+    cart.save()
+    order = place(cart)
+
+    services.change_order_status(
+        order=order, new_status=OrderStatus.CANCELLED, actor=make_user(email="s@example.com")
+    )
+
+    assert Coupon.objects.get(pk=coupon.pk).times_used == 0
+
+
+def test_delivery_fee_comes_from_the_shipping_rules(db):
+    from apps.shipping.models import ShippingRule
+
+    ShippingRule.objects.create(
+        name="Pakistan", country_code="PK", fee_minor=30_000, free_over_minor=2_000_000
+    )
+    small = place(fill_cart(lines=[(make_stocked_variant(code="A-1", price_minor=1_000_000), 1)]))
+    big = place(
+        fill_cart(
+            session_key="guest-2",
+            lines=[(make_stocked_variant(code="B-1", price_minor=2_500_000), 1)],
+        )
+    )
+
+    assert (small.shipping_minor, small.total_minor) == (30_000, 1_030_000)
+    assert (big.shipping_minor, big.total_minor) == (0, 2_500_000)
