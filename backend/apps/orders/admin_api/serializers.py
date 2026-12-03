@@ -1,5 +1,7 @@
 from rest_framework import serializers
 
+from apps.accounts.models.user import phone_number_validator
+
 from .. import services
 from ..enums import OrderStatus
 from ..models import Order, OrderItem, OrderStatusChange
@@ -119,3 +121,15 @@ class AdminCustomerSerializer(serializers.Serializer):
 
     def get_has_account(self, row: dict) -> bool:
         return bool(row["accounts"])
+
+
+class DeliveryDetailsInputSerializer(serializers.Serializer):
+    recipient_name = serializers.CharField(max_length=150, required=False)
+    phone_number = serializers.CharField(
+        max_length=16, required=False, validators=[phone_number_validator]
+    )
+    line_1 = serializers.CharField(max_length=255, required=False)
+    line_2 = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    city = serializers.CharField(max_length=100, required=False)
+    state_or_province = serializers.CharField(max_length=100, required=False, allow_blank=True)
+    postal_code = serializers.CharField(max_length=20, required=False, allow_blank=True)

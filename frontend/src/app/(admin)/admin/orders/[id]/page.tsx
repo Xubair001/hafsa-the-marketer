@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getAdminOrder } from "@/features/admin/api/admin-server";
 import { formatDateTime } from "@/features/admin/lib/format";
+import { DeliveryDetailsForm } from "@/features/admin/orders/DeliveryDetailsForm";
 import { OrderActions } from "@/features/admin/orders/OrderActions";
 import { formatPrice } from "@/lib/format-price";
 
@@ -110,6 +111,7 @@ async function OrderContent({ params }: Pick<PageProps<"/admin/orders/[id]">, "p
             )}
             <h3 className="mb-1 mt-5 text-xs font-sans uppercase tracking-[0.18em] text-muted">Payment</h3>
             <p className="flex items-center gap-2 text-sm">{order.payment_method_label} <StatusBadge value={order.payment_status} /></p>
+            <DeliveryDetailsForm order={order} />
           </section>
 
           <section className={CARD}>

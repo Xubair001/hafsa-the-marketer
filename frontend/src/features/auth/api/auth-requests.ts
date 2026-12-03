@@ -1,4 +1,4 @@
-import { apiPost } from "@/lib/api-browser";
+import { apiPatch, apiPost } from "@/lib/api-browser";
 
 import type { User } from "../types";
 
@@ -15,4 +15,10 @@ export async function register(input: RegisterInput): Promise<User> {
 
 export async function logout(): Promise<void> {
   await apiPost<void>("/auth/logout/");
+}
+
+export type ProfileInput = { full_name: string; phone_number: string | null };
+
+export async function updateProfile(input: ProfileInput): Promise<User> {
+  return apiPatch<User>("/auth/me/", input);
 }

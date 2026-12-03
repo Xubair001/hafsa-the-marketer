@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
 import { tabClasses } from "@/components/admin/tabs";
 import { Pagination } from "@/components/admin/Pagination";
-import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { getAdminProducts } from "@/features/admin/api/admin-server";
-import { formatPrice } from "@/lib/format-price";
+import { getAdminCategories, getAdminProducts } from "@/features/admin/api/admin-server";
+import { ProductsTable } from "@/features/admin/products/ProductsTable";
 
 export const metadata: Metadata = { title: "Products" };
 
@@ -31,18 +29,18 @@ export default function ProductsPage({ searchParams }: PageProps<"/admin/product
         actions={<ButtonLink href="/admin/products/new">+ Add product</ButtonLink>}
       />
       <Suspense fallback={<Skeleton className="h-96" />}>
-        <ProductsTable searchParams={searchParams} />
+        <ProductsList searchParams={searchParams} />
       </Suspense>
     </>
   );
 }
 
-async function ProductsTable({ searchParams }: Pick<PageProps<"/admin/products">, "searchParams">) {
+async function ProductsList({ searchParams }: Pick<PageProps<"/admin/products">, "searchParams">) {
   const raw = await searchParams;
   const status = first(raw.status) ?? "";
   const search = first(raw.q) ?? "";
   const page = Math.max(Number(first(raw.page)) || 1, 1);
-  const products = await getAdminProducts({ status, q: search, page });
+  const [products, categories] = await Promise.all([getAdminProducts({ status, q: search, page }), getAdminCategories()]);
 
 
   return (
@@ -70,42 +68,7 @@ async function ProductsTable({ searchParams }: Pick<PageProps<"/admin/products">
       {products.results.length === 0 ? (
         <p className="border border-line p-10 text-center text-muted">No products match.</p>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-line bg-canvas">
-          <table className="w-full min-w-[44rem] text-left text-sm">
-            <thead className="border-b border-line bg-surface/60 text-xs uppercase tracking-[0.15em] text-muted">
-              <tr>
-                <th className="px-4 py-3 font-medium">Product</th>
-                <th className="px-4 py-3 font-medium">Category</th>
-                <th className="px-4 py-3 font-medium">Status</th>
-                <th className="px-4 py-3 text-right font-medium">From</th>
-                <th className="px-4 py-3 text-right font-medium">In stock</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {products.results.map((product) => (
-                <tr key={product.id} className="hover:bg-surface/40">
-                  <td className="px-4 py-3">
-                    <Link href={`/admin/products/${product.id}`} className="flex items-center gap-3">
-                      <span className="relative block h-14 w-11 shrink-0 bg-surface">
-                        {product.cover_image && <Image src={product.cover_image} alt="" fill sizes="44px" className="object-cover" />}
-                      </span>
-                      <span>
-                        <span className="block font-medium hover:text-accent-strong">{product.name}</span>
-                        <span className="text-xs text-muted">{product.code}{product.is_featured && " · Trendsetter"}</span>
-                      </span>
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3">{product.category_name}</td>
-                  <td className="px-4 py-3"><StatusBadge value={product.status} label={product.status === "active" ? "Published" : undefined} /></td>
-                  <td className="px-4 py-3 text-right">{product.starting_price_minor === null ? "—" : formatPrice(product.starting_price_minor)}</td>
-                  <td className={`px-4 py-3 text-right ${product.available_units === 0 ? "text-danger" : ""}`}>
-                    {product.variant_count === 0 ? "No sizes" : product.available_units === 0 ? "Sold out" : `${product.available_units} units`}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ProductsTable products={products.results} categories={categories} />
       )}
       <Pagination basePath="/admin/products" query={{ status, q: search }} page={page} hasNext={products.next !== null} />
     </>

@@ -1,8 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { PASSWORD, findProduct, hasStockFor, uniqueEmail } from "./helpers";
+import { findProduct, hasStockFor, registerCustomer } from "./helpers";
 
 test.describe("product page and shopping bag", () => {
+  test.beforeEach(async ({ page }) => {
+    await registerCustomer(page);
+  });
+
   test("a shopper can pick a size, add to bag, and see it in their bag", async ({ page, request }) => {
     const product = await findProduct(request, hasStockFor(3));
 
@@ -52,20 +56,18 @@ test.describe("product page and shopping bag", () => {
     await expect(page.getByRole("form", { name: "Notify me when size L is back" })).toBeVisible();
   });
 
-  test("a bag filled as a guest follows the shopper after they create an account", async ({ page, request }) => {
-    const product = await findProduct(request, hasStockFor(1));
-    await page.goto(`/products/${product.slug}`);
-    await page.getByRole("button", { name: "Add to bag" }).click();
-    await expect(page.getByText("Added to your bag.")).toBeVisible();
-
-    await page.goto("/register");
-    await page.getByLabel("Email").fill(uniqueEmail());
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page).toHaveURL(/\/account$/);
+  test("a visitor who is not signed in is sent to sign in before using the bag", async ({ browser }) => {
+    const visitor = await browser.newContext();
+    const page = await visitor.newPage();
 
     await page.goto("/cart");
-    await expect(page.getByRole("link", { name: product.name }).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/login\?next=%2Fcart/);
+    await expect(page.getByText("Please sign in or create an account")).toBeVisible();
+
+    await page.goto("/products/np-900");
+    await page.getByRole("button", { name: "Add to bag" }).click();
+    await expect(page).toHaveURL(/\/login\?next=/);
+    await visitor.close();
   });
 
   test("an unknown product shows the not-found page", async ({ page }) => {

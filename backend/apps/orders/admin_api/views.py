@@ -114,3 +114,22 @@ class CustomerListView(APIView):
         return paginator.get_paginated_response(
             serializers.AdminCustomerSerializer(page, many=True).data
         )
+
+
+class OrderDeliveryDetailsView(APIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(
+        request=serializers.DeliveryDetailsInputSerializer,
+        responses={200: serializers.AdminOrderDetailSerializer},
+    )
+    def patch(self, request: Request, order_id: int) -> Response:
+        order = admin_selectors.get_order_for_admin(order_id=order_id)
+        if order is None:
+            raise Http404
+        serializer = serializers.DeliveryDetailsInputSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        services.update_delivery_details(
+            order=order, actor=request.user, **serializer.validated_data
+        )
+        return _order_response(order_id)

@@ -6,6 +6,7 @@ from apps.inventory import selectors as inventory_selectors
 
 from ..enums import ProductStatus, VariantSize
 from ..models import Category, Product, ProductImage, ProductVariant
+from ..services import BULK_ACTIONS
 
 
 class AdminCategorySerializer(serializers.ModelSerializer):
@@ -105,6 +106,7 @@ class AdminProductListSerializer(serializers.ModelSerializer):
     starting_price_minor = serializers.SerializerMethodField()
     available_units = serializers.SerializerMethodField()
     variant_count = serializers.SerializerMethodField()
+    on_sale = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
@@ -115,6 +117,7 @@ class AdminProductListSerializer(serializers.ModelSerializer):
             "slug",
             "status",
             "is_featured",
+            "on_sale",
             "category_name",
             "cover_image",
             "starting_price_minor",
@@ -146,6 +149,12 @@ class AdminProductListSerializer(serializers.ModelSerializer):
 
     def get_variant_count(self, product: Product) -> int:
         return len(product.variants.all())
+
+    def get_on_sale(self, product: Product) -> bool:
+        return any(
+            variant.compare_at_price_minor is not None and variant.is_active
+            for variant in product.variants.all()
+        )
 
 
 class AdminProductDetailSerializer(serializers.ModelSerializer):
@@ -227,3 +236,30 @@ class ImageUpdateSerializer(serializers.Serializer):
 
 class ImageOrderSerializer(serializers.Serializer):
     image_ids = serializers.ListField(child=serializers.IntegerField(), allow_empty=False)
+
+
+class BulkActionInputSerializer(serializers.Serializer):
+    ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), min_length=1, max_length=200
+    )
+    action = serializers.ChoiceField(choices=BULK_ACTIONS)
+    category = serializers.PrimaryKeyRelatedField(queryset=Category.objects.all(), required=False)
+    percent = serializers.IntegerField(min_value=-90, max_value=500, required=False, default=0)
+
+    def validate(self, attrs: dict) -> dict:
+        action, percent = attrs["action"], attrs["percent"]
+        if action == "move" and "category" not in attrs:
+            raise serializers.ValidationError({"category": "Choose the category to move them to."})
+        if action == "start_sale" and not 1 <= percent <= 90:
+            raise serializers.ValidationError({"percent": "Enter a discount between 1 and 90."})
+        if action == "change_price" and (percent == 0 or percent < -90):
+            raise serializers.ValidationError(
+                {"percent": "Enter a change between -90 and +500 (not 0)."}
+            )
+        return attrs
+
+
+class BulkActionResultSerializer(serializers.Serializer):
+    changed = serializers.IntegerField()
+    unchanged = serializers.IntegerField()
+    skipped = serializers.ListField(child=serializers.DictField())

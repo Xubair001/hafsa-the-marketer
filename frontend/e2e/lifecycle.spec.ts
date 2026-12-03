@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test } from "@playwright/test";
 
-import { adminPost, findProduct, orderIdFromNumber, placeGuestOrder, signInAsAdmin } from "./helpers";
+import { adminPost, findProduct, orderIdFromNumber, placeOrder, signInAsAdmin } from "./helpers";
 
 const buyerEmail = () => `e2e+${randomUUID().slice(0, 8)}@example.com`;
 
@@ -58,7 +58,7 @@ test.describe("order life cycle", () => {
       (candidate) => candidate.variants.filter((variant) => variant.max_quantity >= 1).length >= 2,
     );
     const email = buyerEmail();
-    const number = await placeGuestOrder(page, product.slug, email);
+    const number = await placeOrder(page, product.slug, email);
 
     // The guest comes back with only the number and email from the confirmation.
     await page.goto("/track-order");

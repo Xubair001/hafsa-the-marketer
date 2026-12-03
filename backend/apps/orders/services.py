@@ -16,6 +16,7 @@ from .enums import OrderStatus, PaymentMethod, PaymentStatus
 from .exceptions import (
     EmptyCartError,
     InvalidStatusChangeError,
+    OrderNotEditableError,
     OrderStockError,
     PaymentMethodNotAllowedError,
     TrackingNotAllowedError,
@@ -222,4 +223,43 @@ def set_tracking(*, order: Order, courier_name: str, tracking_number: str, actor
         note=f"Tracking: {order.courier_name} {order.tracking_number}".strip(),
         changed_by=actor,
     )
+    return order
+
+
+EDITABLE_STATUSES = (OrderStatus.PENDING, OrderStatus.CONFIRMED, OrderStatus.PACKED)
+DELIVERY_FIELDS = (
+    "recipient_name",
+    "phone_number",
+    "line_1",
+    "line_2",
+    "city",
+    "state_or_province",
+    "postal_code",
+)
+
+
+@transaction.atomic
+def update_delivery_details(*, order: Order, actor, **fields) -> Order:
+    """Fix the recipient, phone or address before the parcel leaves (a typo, a changed mind).
+    Once an order is shipped the details are locked, because the courier already has them."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in EDITABLE_STATUSES:
+        raise OrderNotEditableError(
+            "Delivery details can only be changed until the order is shipped."
+        )
+    changed = [
+        name for name in DELIVERY_FIELDS if name in fields and fields[name] != getattr(order, name)
+    ]
+    for name in changed:
+        setattr(order, name, fields[name])
+    if changed:
+        order.save(update_fields=[*changed, "updated_at"])
+        OrderStatusChange.objects.create(
+            order=order,
+            from_status=order.status,
+            to_status=order.status,
+            note="Delivery details edited: "
+            + ", ".join(name.replace("_", " ") for name in changed),
+            changed_by=actor,
+        )
     return order

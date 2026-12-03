@@ -36,6 +36,9 @@ class OrderListCreateView(APIView):
 
     @extend_schema(request=CheckoutInputSerializer, responses={201: OrderDetailSerializer})
     def post(self, request: Request) -> Response:
+        # Buying needs an account, so every order belongs to a customer who can see its history.
+        if not request.user.is_authenticated:
+            raise NotAuthenticated("Please sign in or create an account to place an order.")
         serializer = CheckoutInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
@@ -46,7 +49,7 @@ class OrderListCreateView(APIView):
 
         order = services.place_order(
             cart=cart,
-            user=request.user if request.user.is_authenticated else None,
+            user=request.user,
             customer=services.CustomerDetails(
                 email=data["email"], phone_number=data["phone_number"]
             ),

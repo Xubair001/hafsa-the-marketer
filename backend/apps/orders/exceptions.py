@@ -23,3 +23,7 @@ class InvalidStatusChangeError(ConflictError):
 
 class TrackingNotAllowedError(ConflictError):
     default_code = "tracking_not_allowed"
+
+
+class OrderNotEditableError(ConflictError):
+    default_code = "order_not_editable"

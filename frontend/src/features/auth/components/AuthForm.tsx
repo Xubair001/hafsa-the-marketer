@@ -36,7 +36,11 @@ const COPY = {
 export function AuthForm({ mode }: AuthFormProps) {
   const router = useRouter();
   // Signing in can return the person to where they were heading (for example the admin area).
-  const redirectTo = safeRedirectPath(useSearchParams().get("next") ?? undefined);
+  const params = useSearchParams();
+  const next = params.get("next");
+  const reason = params.get("reason");
+  // Keep "where to go next" when switching between sign in and sign up.
+  const carried = next ? `?next=${encodeURIComponent(next)}${reason ? `&reason=${reason}` : ""}` : "";
   const [formError, setFormError] = useState<string>();
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -53,13 +57,13 @@ export function AuthForm({ mode }: AuthFormProps) {
     setFormError(undefined);
     setFieldErrors({});
     try {
-      if (mode === "login") {
-        await login({ email, password });
-      } else {
-        await register({ email, password, full_name: fullName || undefined });
-      }
+      const user =
+        mode === "login"
+          ? await login({ email, password })
+          : await register({ email, password, full_name: fullName || undefined });
       resetWishlist();
-      router.push(redirectTo);
+      // Where they were heading, or home base: staff open the admin dashboard, customers their account.
+      router.push(next ? safeRedirectPath(next) : user.is_staff ? "/admin" : "/account");
       router.refresh();
     } catch (error) {
       if (error instanceof ApiRequestError) {
@@ -75,6 +79,11 @@ export function AuthForm({ mode }: AuthFormProps) {
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      {reason === "bag" && (
+        <p role="status" className="border border-line bg-surface px-4 py-3 text-sm">
+          Please sign in or create an account to add pieces to your bag and check out.
+        </p>
+      )}
       {formError && (
         <p role="alert" className="border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">
           {formError}
@@ -110,7 +119,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       </Button>
       <p className="text-center text-sm text-muted">
         {copy.switchPrompt}{" "}
-        <Link href={copy.switchHref} className="border-b border-accent text-ink hover:text-accent-strong">
+        <Link href={`${copy.switchHref}${carried}`} className="border-b border-accent text-ink hover:text-accent-strong">
           {copy.switchLabel}
         </Link>
       </p>

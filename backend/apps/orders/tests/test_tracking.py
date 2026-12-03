@@ -133,3 +133,34 @@ def test_the_delivery_moment_is_known_once_delivered(order, staff):
     )
 
     assert selectors.get_delivered_at(order=order) is not None
+
+
+def test_staff_can_fix_the_delivery_details_until_the_order_ships(order, staff):
+    client = APIClient()
+    client.force_authenticate(staff)
+    url = reverse("api_v1:admin:order-details", args=[order.pk])
+
+    response = client.patch(url, {"city": "Lahore", "phone_number": "+923009998888"}, format="json")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["city"] == "Lahore" and body["phone_number"] == "+923009998888"
+    assert body["history"][-1]["note"].startswith("Delivery details edited")
+
+    _advance(order, staff, OrderStatus.CONFIRMED, OrderStatus.PACKED, OrderStatus.SHIPPED)
+    locked = client.patch(url, {"city": "Karachi"}, format="json")
+    assert locked.status_code == 409
+    assert locked.json()["error"]["code"] == "order_not_editable"
+
+
+def test_a_bad_phone_number_is_refused_when_editing(order, staff):
+    client = APIClient()
+    client.force_authenticate(staff)
+
+    response = client.patch(
+        reverse("api_v1:admin:order-details", args=[order.pk]),
+        {"phone_number": "abc"},
+        format="json",
+    )
+
+    assert response.status_code == 400

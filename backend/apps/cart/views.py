@@ -2,11 +2,11 @@
 
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import AllowAny
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.core.permissions import IsSignedIn
 from apps.coupons.exceptions import CouponNotValidError
 
 from . import selectors, services
@@ -20,21 +20,13 @@ from .serializers import (
 
 
 def find_cart(request: Request) -> Cart | None:
-    """The visitor's existing cart, if any. Never creates a cart or a session (safe for GET)."""
-    if request.user.is_authenticated:
-        return selectors.get_cart_for_user(user=request.user)
-    if request.session.session_key:
-        return selectors.get_cart_for_session(session_key=request.session.session_key)
-    return None
+    """The signed-in customer's existing bag, if any. Never creates one (safe for GET)."""
+    return selectors.get_cart_for_user(user=request.user)
 
 
 def resolve_cart(request: Request) -> Cart:
-    """The visitor's cart, created on first use. Only call this when something is being added."""
-    if request.user.is_authenticated:
-        return services.get_or_create_cart(user=request.user)
-    if not request.session.session_key:
-        request.session.create()
-    return services.get_or_create_cart(session_key=request.session.session_key)
+    """The signed-in customer's bag, created on first use. Only call this when something changes."""
+    return services.get_or_create_cart(user=request.user)
 
 
 def _country_code(request: Request) -> str:
@@ -51,16 +43,16 @@ def cart_response(
 
 
 class CartView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsSignedIn]
 
     @extend_schema(responses={200: CartSerializer})
     def get(self, request: Request) -> Response:
-        # Reading the bag must not create sessions or database rows: bots and prefetches hit it too.
+        # Reading the bag must not create database rows: bots and prefetches hit it too.
         return cart_response(request, find_cart(request))
 
 
 class CartItemListView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsSignedIn]
 
     @extend_schema(request=AddItemInputSerializer, responses={201: CartSerializer})
     def post(self, request: Request) -> Response:
@@ -72,7 +64,7 @@ class CartItemListView(APIView):
 
 
 class CartItemDetailView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsSignedIn]
 
     @extend_schema(request=UpdateItemInputSerializer, responses={200: CartSerializer})
     def patch(self, request: Request, item_id: int) -> Response:
@@ -90,7 +82,7 @@ class CartItemDetailView(APIView):
 
 
 class CartCouponView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsSignedIn]
     throttle_scope = "checkout"  # stops people guessing codes
 
     @extend_schema(request=ApplyCouponInputSerializer, responses={200: CartSerializer})

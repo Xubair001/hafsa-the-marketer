@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button, Chip } from "@/components/ui/Button";
@@ -23,6 +24,8 @@ type Feedback = { kind: "success" | "error"; message: string };
 export function PurchasePanel({ variants, productId, productName }: PurchasePanelProps) {
   const firstAvailable = variants.find((variant) => variant.stock_status !== "out_of_stock");
   const [selectedId, setSelectedId] = useState<number | undefined>(firstAvailable?.id);
+  const router = useRouter();
+  const pathname = usePathname();
   const [isAdding, setIsAdding] = useState(false);
   const [feedback, setFeedback] = useState<Feedback>();
 
@@ -38,6 +41,11 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
       await addToCart(selected.id, 1);
       setFeedback({ kind: "success", message: "Added to your bag." });
     } catch (error) {
+      if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {
+        // The bag is for customers with an account: sign in (or sign up), then come straight back here.
+        router.push(`/login?next=${encodeURIComponent(pathname)}&reason=bag`);
+        return;
+      }
       const message =
         error instanceof ApiRequestError ? error.message : "Could not add to your bag. Please try again.";
       setFeedback({ kind: "error", message });

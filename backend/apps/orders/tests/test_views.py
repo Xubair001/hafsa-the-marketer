@@ -24,7 +24,10 @@ CHECKOUT_BODY = {
 
 @pytest.fixture
 def api_client() -> APIClient:
-    return APIClient()
+    """A signed-in customer: only customers with an account can buy."""
+    client = APIClient()
+    client.force_authenticate(make_user(email="buyer-account@example.com", password=PASSWORD))
+    return client
 
 
 def _add_to_bag(client: APIClient, variant, quantity: int = 1):
@@ -41,7 +44,7 @@ def _checkout(client: APIClient, **overrides):
     )
 
 
-def test_guest_can_check_out_and_view_their_confirmation(api_client):
+def test_a_customer_can_check_out_and_view_their_confirmation(api_client):
     variant = make_stocked_variant(code="A-1", price_minor=1_200_000)
     _add_to_bag(api_client, variant, 2)
 
@@ -56,6 +59,13 @@ def test_guest_can_check_out_and_view_their_confirmation(api_client):
     fetched = APIClient().get(reverse("api_v1:orders:detail", args=[order["public_id"]]))
     assert fetched.status_code == 200
     assert fetched.json()["number"] == order["number"]
+
+
+def test_a_visitor_who_is_not_signed_in_cannot_place_an_order():
+    response = _checkout(APIClient())
+
+    assert response.status_code == 403
+    assert "sign in" in response.json()["error"]["message"].lower()
 
 
 def test_confirmation_does_not_leak_contact_details(api_client):
@@ -104,14 +114,13 @@ def test_unknown_order_returns_not_found(api_client):
 def test_signed_in_customer_sees_only_their_own_orders(api_client):
     me = make_user(email="me@example.com", password=PASSWORD)
     other_client = APIClient()
+    other_client.force_authenticate(make_user(email="other@example.com", password=PASSWORD))
     other_variant = make_stocked_variant(code="O-1")
     _add_to_bag(other_client, other_variant)
     _checkout(other_client)
 
     variant = make_stocked_variant(code="A-1")
-    api_client.post(
-        reverse("api_v1:accounts:login"), {"email": me.email, "password": PASSWORD}, format="json"
-    )
+    api_client.force_authenticate(me)
     _add_to_bag(api_client, variant)
     _checkout(api_client)
 
@@ -122,8 +131,8 @@ def test_signed_in_customer_sees_only_their_own_orders(api_client):
     assert response.json()[0]["item_count"] == 1
 
 
-def test_order_list_requires_sign_in(api_client):
-    assert api_client.get(reverse("api_v1:orders:list-create")).status_code in (401, 403)
+def test_order_list_requires_sign_in():
+    assert APIClient().get(reverse("api_v1:orders:list-create")).status_code in (401, 403)
 
 
 def test_card_payment_is_refused_with_a_clear_code(api_client):

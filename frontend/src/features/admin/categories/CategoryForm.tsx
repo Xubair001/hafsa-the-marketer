@@ -8,7 +8,7 @@ import { SelectField } from "@/components/ui/SelectField";
 import { TextField } from "@/components/ui/TextField";
 import { ApiRequestError } from "@/lib/api-browser";
 
-import { saveCategory } from "../api/admin-requests";
+import { deleteCategory, saveCategory } from "../api/admin-requests";
 import type { AdminCategory } from "../types";
 
 type CategoryFormProps = { categories: AdminCategory[]; category?: AdminCategory };
@@ -61,6 +61,20 @@ export function CategoryForm({ categories, category }: CategoryFormProps) {
 
   const error = (name: string) => fieldErrors[name]?.[0];
 
+  async function handleDelete() {
+    if (!category || !window.confirm(`Delete ${category.name}? This cannot be undone.`)) return;
+    setIsSaving(true);
+    setFormError(undefined);
+    try {
+      await deleteCategory(category.id);
+      router.refresh();
+    } catch (caught) {
+      setFormError(caught instanceof ApiRequestError ? caught.message : "Something went wrong. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   return (
     <form ref={formRef} onSubmit={handleSubmit} noValidate className="space-y-4" aria-label={category ? `Edit ${category.name}` : "Add a category"}>
       {formError && <p role="alert" className="border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">{formError}</p>}
@@ -82,7 +96,10 @@ export function CategoryForm({ categories, category }: CategoryFormProps) {
         <input type="checkbox" name="is_active" defaultChecked={category?.is_active ?? true} className="h-4 w-4 accent-ink" />
         Visible in the shop
       </label>
-      <Button type="submit" isLoading={isSaving}>{isSaving ? "Saving..." : category ? "Save changes" : "Add category"}</Button>
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" isLoading={isSaving}>{isSaving ? "Saving..." : category ? "Save changes" : "Add category"}</Button>
+        {category && <Button type="button" variant="danger" disabled={isSaving} onClick={handleDelete}>Delete category</Button>}
+      </div>
     </form>
   );
 }

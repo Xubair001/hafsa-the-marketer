@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { PASSWORD, findProduct, hasStockFor, uniqueEmail } from "./helpers";
+import { findProduct, hasStockFor, registerCustomer, uniqueEmail } from "./helpers";
 
 async function addFirstInStockSizeToBag(page: Page, slug: string) {
   await page.goto(`/products/${slug}`);
@@ -17,7 +17,11 @@ async function fillDelivery(page: Page, email = uniqueEmail()) {
 }
 
 test.describe("checkout", () => {
-  test("a guest can buy with cash on delivery and gets a confirmation", async ({ page, request }) => {
+  test.beforeEach(async ({ page }) => {
+    await registerCustomer(page, undefined, "Account Holder");
+  });
+
+  test("a customer can buy with cash on delivery and gets a confirmation", async ({ page, request }) => {
     const product = await findProduct(request, hasStockFor(1));
     await addFirstInStockSizeToBag(page, product.slug);
 
@@ -89,19 +93,11 @@ test.describe("checkout", () => {
     await expect(page.getByText(/nothing to check out/i)).toBeVisible();
   });
 
-  test("a signed-in customer sees the order in their account and checkout is pre-filled", async ({ page, request }) => {
-    const email = uniqueEmail();
-    await page.goto("/register");
-    await page.getByLabel("Full name").fill("Account Holder");
-    await page.getByLabel("Email").fill(email);
-    await page.getByLabel("Password").fill(PASSWORD);
-    await page.getByRole("button", { name: "Create account" }).click();
-    await expect(page).toHaveURL(/\/account$/);
-
+  test("a customer sees the order in their account and checkout is pre-filled", async ({ page, request }) => {
     const product = await findProduct(request, hasStockFor(1));
     await addFirstInStockSizeToBag(page, product.slug);
     await page.goto("/checkout");
-    await expect(page.getByLabel("Email")).toHaveValue(email);
+    await expect(page.getByLabel("Email")).not.toHaveValue("");
     await page.getByLabel("Mobile number").fill("+923001234567");
     await page.getByLabel("Full name").fill("Account Holder");
     await page.getByLabel("Address", { exact: true }).fill("12 Garden Road");

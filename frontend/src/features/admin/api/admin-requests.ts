@@ -118,3 +118,38 @@ export const updateShippingRule = (id: number, payload: Partial<ShippingRulePayl
   apiPatch<AdminShippingRule>(`/admin/shipping-rules/${id}/`, payload);
 
 export const deleteShippingRule = (id: number) => apiDelete<void>(`/admin/shipping-rules/${id}/`);
+
+export type BulkAction =
+  | "publish"
+  | "hide"
+  | "delete"
+  | "move"
+  | "feature"
+  | "unfeature"
+  | "start_sale"
+  | "end_sale"
+  | "change_price";
+
+export type BulkResult = { changed: number; unchanged: number; skipped: { id: number; name: string; reason: string }[] };
+
+export const bulkProducts = (payload: { ids: number[]; action: BulkAction; category?: number; percent?: number }) =>
+  apiPost<BulkResult>("/admin/products/bulk/", payload);
+
+export const duplicateProduct = (id: number) => apiPost<AdminProductDetail>(`/admin/products/${id}/duplicate/`);
+
+export const deleteProduct = (id: number) => apiDelete<void>(`/admin/products/${id}/`);
+
+export const deleteCategory = (id: number) => apiDelete<void>(`/admin/categories/${id}/`);
+
+export type DeliveryDetailsPayload = {
+  recipient_name: string;
+  phone_number: string;
+  line_1: string;
+  line_2: string;
+  city: string;
+  state_or_province: string;
+  postal_code: string;
+};
+
+export const updateDeliveryDetails = (orderId: number, payload: DeliveryDetailsPayload) =>
+  apiPatch<unknown>(`/admin/orders/${orderId}/details/`, payload);

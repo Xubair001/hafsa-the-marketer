@@ -2,12 +2,18 @@
 
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
+from django.utils import timezone
 from django.utils.text import slugify
 
 from apps.core.revalidation import request_storefront_refresh
 
 from .enums import ProductStatus
-from .exceptions import CatalogItemNotFoundError, DuplicateValueError, InvalidCatalogDataError
+from .exceptions import (
+    CatalogItemNotFoundError,
+    CategoryNotEmptyError,
+    DuplicateValueError,
+    InvalidCatalogDataError,
+)
 from .image_processing import process_uploaded_image
 from .models import Category, Product, ProductImage, ProductVariant
 
@@ -69,6 +75,21 @@ def update_category(*, category: Category, image=None, **fields) -> Category:
     return category
 
 
+def delete_category(*, category: Category) -> None:
+    """Remove an empty category. One that still holds products or sub-categories is refused,
+    so nothing in the shop is ever left without a home."""
+    if category.children.exists():
+        raise CategoryNotEmptyError(
+            "This category has sub-categories. Move or delete them first, or hide it instead."
+        )
+    if Product.all_objects.filter(category=category).exists():
+        raise CategoryNotEmptyError(
+            "This category still has products. Move them to another category first, "
+            "or hide the category instead."
+        )
+    category.delete()
+
+
 # --- Products ----------------------------------------------------------------------------------
 
 
@@ -116,8 +137,171 @@ def update_product(*, product: Product, **fields) -> Product:
 
 
 def delete_product(*, product: Product) -> None:
-    """Soft delete: the product disappears from the shop but past orders still reference it."""
-    product.soft_delete()
+    """Soft delete: the product disappears from the shop but past orders still reference it.
+    Its code and web address are freed, so the owner can reuse them for a new product."""
+    previous_slug = product.slug
+    product.code = f"{product.code}-X{product.pk}"[:40]
+    product.slug = f"{product.slug}-deleted-{product.pk}"[:220]
+    product.deleted_at = timezone.now()
+    product.save(update_fields=["code", "slug", "deleted_at"])
+    request_storefront_refresh([f"product:{previous_slug}", "products"])
+
+
+@transaction.atomic
+def duplicate_product(*, product: Product) -> Product:
+    """A draft copy with the same details and sizes (prices, no stock, no photos)."""
+    code = f"{product.code}-COPY"[:40]
+    counter = 2
+    while Product.all_objects.filter(code=code).exists():
+        code = f"{product.code}-COPY{counter}"[:40]
+        counter += 1
+    copy = Product(
+        code=code,
+        slug=slugify(code),
+        name=f"{product.name} (copy)"[:200],
+        category=product.category,
+        description=product.description,
+        fabric=product.fabric,
+        care_instructions=product.care_instructions,
+        status=ProductStatus.DRAFT,
+        is_featured=False,
+        seo_title=product.seo_title,
+        seo_description=product.seo_description,
+    )
+    _save_or_conflict(copy, what="A product with that code or address")
+    for variant in product.variants.all():
+        ProductVariant.objects.create(
+            product=copy,
+            sku=f"{code}-{variant.size}"[:60],
+            size=variant.size,
+            price_minor=variant.price_minor,
+            compare_at_price_minor=variant.compare_at_price_minor,
+            currency=variant.currency,
+            is_active=variant.is_active,
+        )
+    return copy
+
+
+# --- Bulk actions ------------------------------------------------------------------------------
+
+WHOLE_RUPEE = 100  # prices are kept in paisa; sales and price changes land on whole rupees
+
+
+def _round_to_rupee(paisa: float) -> int:
+    return max(int(round(paisa / WHOLE_RUPEE)) * WHOLE_RUPEE, WHOLE_RUPEE)
+
+
+def _start_sale(product: Product, percent: int) -> bool:
+    """Take `percent` off. The price before the sale is kept as the crossed-out price, and
+    running a sale twice never stacks discounts: it always works from the original price."""
+    changed = False
+    for variant in product.variants.all():
+        original = variant.compare_at_price_minor or variant.price_minor
+        sale_price = _round_to_rupee(original * (100 - percent) / 100)
+        if sale_price >= original:
+            continue
+        update_variant(variant=variant, price_minor=sale_price, compare_at_price_minor=original)
+        changed = True
+    return changed
+
+
+def _end_sale(product: Product) -> bool:
+    changed = False
+    for variant in product.variants.filter(compare_at_price_minor__isnull=False):
+        original = variant.compare_at_price_minor
+        update_variant(variant=variant, price_minor=original, compare_at_price_minor=None)
+        changed = True
+    return changed
+
+
+def _change_price(product: Product, percent: int) -> bool:
+    """Raise or lower every size by `percent`. A running sale moves with it, keeping its ratio."""
+    changed = False
+    factor = (100 + percent) / 100
+    for variant in product.variants.all():
+        new_price = _round_to_rupee(variant.price_minor * factor)
+        new_compare = (
+            _round_to_rupee(variant.compare_at_price_minor * factor)
+            if variant.compare_at_price_minor
+            else None
+        )
+        if new_compare is not None and new_compare <= new_price:
+            new_compare = None
+        if new_price == variant.price_minor and new_compare == variant.compare_at_price_minor:
+            continue
+        update_variant(variant=variant, price_minor=new_price, compare_at_price_minor=new_compare)
+        changed = True
+    return changed
+
+
+BULK_ACTIONS = (
+    "publish",
+    "hide",
+    "delete",
+    "move",
+    "feature",
+    "unfeature",
+    "start_sale",
+    "end_sale",
+    "change_price",
+)
+
+
+@transaction.atomic
+def apply_bulk_action(
+    *, products: list[Product], action: str, category: Category | None = None, percent: int = 0
+) -> dict:
+    """Do one thing to many products. Returns how many changed and which were skipped, and why,
+    so a half-finished product is reported rather than published by accident."""
+    changed = 0
+    skipped: list[dict] = []
+    for product in products:
+        try:
+            with transaction.atomic():  # a product that fails leaves no half-applied change behind
+                did = _apply_to_one(product, action=action, category=category, percent=percent)
+        except (InvalidCatalogDataError, DuplicateValueError) as error:
+            skipped.append({"id": product.pk, "name": product.name, "reason": str(error)})
+            continue
+        changed += 1 if did else 0
+    return {
+        "changed": changed,
+        "unchanged": len(products) - changed - len(skipped),
+        "skipped": skipped,
+    }
+
+
+def _apply_to_one(
+    product: Product, *, action: str, category: Category | None, percent: int
+) -> bool:
+    """Apply one action to one product. Returns False when there was nothing to change."""
+    if action == "publish":
+        if product.status == ProductStatus.ACTIVE:
+            return False
+        update_product(product=product, status=ProductStatus.ACTIVE)
+    elif action == "hide":
+        if product.status != ProductStatus.ACTIVE:
+            return False
+        update_product(product=product, status=ProductStatus.ARCHIVED)
+    elif action == "delete":
+        delete_product(product=product)
+    elif action == "move":
+        if category is None or product.category_id == category.pk:
+            return False
+        update_product(product=product, category=category)
+    elif action in ("feature", "unfeature"):
+        wanted = action == "feature"
+        if product.is_featured == wanted:
+            return False
+        update_product(product=product, is_featured=wanted)
+    elif action == "start_sale":
+        return _start_sale(product, percent)
+    elif action == "end_sale":
+        return _end_sale(product)
+    elif action == "change_price":
+        return _change_price(product, percent)
+    else:
+        raise InvalidCatalogDataError("That action is not available.")
+    return True
 
 
 # --- Variants ----------------------------------------------------------------------------------

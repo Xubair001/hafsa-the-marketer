@@ -105,6 +105,7 @@ export type AdminProductListItem = {
   slug: string;
   status: string;
   is_featured: boolean;
+  on_sale: boolean;
   category_name: string;
   cover_image: string | null;
   starting_price_minor: number | null;

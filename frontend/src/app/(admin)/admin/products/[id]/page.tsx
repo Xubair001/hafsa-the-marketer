@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/admin/StatusBadge";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getAdminCategories, getAdminProduct } from "@/features/admin/api/admin-server";
 import { ImagesPanel } from "@/features/admin/products/ImagesPanel";
+import { ProductQuickActions } from "@/features/admin/products/ProductQuickActions";
 import { ProductForm } from "@/features/admin/products/ProductForm";
 import { VariantsPanel } from "@/features/admin/products/VariantsPanel";
 
@@ -48,6 +49,10 @@ async function EditProduct({ params }: Pick<PageProps<"/admin/products/[id]">, "
         <section className={section} aria-labelledby="sizes-heading">
           <h2 id="sizes-heading" className="mb-5 text-2xl">Sizes, prices and stock</h2>
           <VariantsPanel product={product} />
+        </section>
+        <section className={section} aria-labelledby="owner-heading">
+          <h2 id="owner-heading" className="mb-5 text-2xl">Sales, prices and removal</h2>
+          <ProductQuickActions product={product} />
         </section>
         <section className={section} aria-labelledby="photos-heading">
           <h2 id="photos-heading" className="mb-5 text-2xl">Photos</h2>

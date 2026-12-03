@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Container } from "@/components/ui/Container";
@@ -19,23 +20,21 @@ export default function CheckoutPage() {
   );
 }
 
-/** Signed-in customers get their details filled in; guests start with an empty form. */
+/** Buying needs an account: others are sent to sign in. Customers get their details filled in. */
 async function CheckoutContent() {
   const user = await getCurrentUser();
-  const prefill: CheckoutPrefill = {};
-  if (user) {
-    const addresses = await getMyAddresses();
-    const address = addresses.find((candidate) => candidate.is_default) ?? addresses[0];
-    Object.assign(prefill, {
-      email: user.email,
-      phone_number: user.phone_number ?? address?.phone_number,
-      recipient_name: address?.recipient_name ?? user.full_name,
-      line_1: address?.line_1,
-      line_2: address?.line_2,
-      city: address?.city,
-      state_or_province: address?.state_or_province,
-      postal_code: address?.postal_code,
-    });
-  }
-  return <CheckoutForm prefill={prefill} canSaveAddress={Boolean(user)} />;
+  if (!user) redirect("/login?next=/checkout&reason=bag");
+  const addresses = await getMyAddresses();
+  const address = addresses.find((candidate) => candidate.is_default) ?? addresses[0];
+  const prefill: CheckoutPrefill = {
+    email: user.email,
+    phone_number: user.phone_number ?? address?.phone_number,
+    recipient_name: address?.recipient_name ?? user.full_name,
+    line_1: address?.line_1,
+    line_2: address?.line_2,
+    city: address?.city,
+    state_or_province: address?.state_or_province,
+    postal_code: address?.postal_code,
+  };
+  return <CheckoutForm prefill={prefill} canSaveAddress />;
 }

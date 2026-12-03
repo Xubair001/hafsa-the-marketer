@@ -11,3 +11,7 @@ class CatalogItemNotFoundError(NotFoundError):
 
 class InvalidCatalogDataError(DomainError):
     default_code = "invalid_catalog_data"
+
+
+class CategoryNotEmptyError(ConflictError):
+    default_code = "category_not_empty"

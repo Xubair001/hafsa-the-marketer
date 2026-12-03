@@ -102,8 +102,20 @@ export async function seedPublishedProduct(page: Page, product: SeedProduct) {
   return { id: created.id as number, slug: created.slug as string, variantId: variantId as number };
 }
 
-/** Buys one piece as a guest and returns the order number (for example "HM-000123"). */
-export async function placeGuestOrder(page: Page, productSlug: string, email = uniqueEmail()): Promise<string> {
+/** Creates a customer account (and signs them in). Only customers with an account can use the bag. */
+export async function registerCustomer(page: Page, email = uniqueEmail(), fullName = "Test Customer") {
+  await page.goto("/register");
+  await page.getByLabel("Full name").fill(fullName);
+  await page.getByLabel("Email").fill(email);
+  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByRole("button", { name: "Create account" }).click();
+  await expect(page).toHaveURL(/\/account$/);
+  return email;
+}
+
+/** Buys one piece as a fresh customer and returns the order number (for example "HM-000123"). */
+export async function placeOrder(page: Page, productSlug: string, email = uniqueEmail()): Promise<string> {
+  await registerCustomer(page, email);
   await page.goto(`/products/${productSlug}`);
   await page.getByRole("button", { name: "Add to bag" }).click();
   await expect(page.getByText("Added to your bag.")).toBeVisible();

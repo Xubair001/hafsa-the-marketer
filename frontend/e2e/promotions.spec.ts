@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, test, type Page } from "@playwright/test";
 
-import { findProduct, hasStockFor, signInAsAdmin } from "./helpers";
+import { findProduct, hasStockFor, registerCustomer, signInAsAdmin } from "./helpers";
 
 const uniqueCouponCode = () => `E2E-${randomUUID().slice(0, 6).toUpperCase()}`;
 
@@ -20,6 +20,7 @@ async function createCoupon(page: Page, code: string, values: { kind?: "percent"
 }
 
 async function putFirstSizeInBag(page: Page, slug: string) {
+  await registerCustomer(page);
   await page.goto(`/products/${slug}`);
   await page.getByRole("button", { name: "Add to bag" }).click();
   await expect(page.getByText("Added to your bag.")).toBeVisible();

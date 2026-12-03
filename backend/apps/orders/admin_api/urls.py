@@ -10,5 +10,10 @@ urlpatterns = [
     path(
         "orders/<int:order_id>/tracking/", views.OrderTrackingView.as_view(), name="order-tracking"
     ),
+    path(
+        "orders/<int:order_id>/details/",
+        views.OrderDeliveryDetailsView.as_view(),
+        name="order-details",
+    ),
     path("orders/<int:order_id>/notes/", views.OrderNoteView.as_view(), name="order-note"),
 ]

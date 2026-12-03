@@ -79,8 +79,47 @@ class CategoryDetailView(StaffAPIView):
         data = serializers.AdminCategorySerializer(fresh, context={"request": request}).data
         return Response(data)
 
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, category_id: int) -> Response:
+        category = admin_selectors.get_category_for_admin(category_id=category_id)
+        if category is None:
+            raise Http404
+        services.delete_category(category=category)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
 
 # --- Products ----------------------------------------------------------------------------------
+
+
+class ProductBulkView(StaffAPIView):
+    """Do one thing to many products at once: publish, hide, delete, move, run a sale, reprice."""
+
+    @extend_schema(
+        request=serializers.BulkActionInputSerializer,
+        responses={200: serializers.BulkActionResultSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = serializers.BulkActionInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        products = list(admin_selectors.list_products_for_admin().filter(pk__in=data["ids"]))
+        result = services.apply_bulk_action(
+            products=products,
+            action=data["action"],
+            category=data.get("category"),
+            percent=data["percent"],
+        )
+        return Response(result)
+
+
+class ProductDuplicateView(StaffAPIView):
+    @extend_schema(request=None, responses={201: serializers.AdminProductDetailSerializer})
+    def post(self, request: Request, product_id: int) -> Response:
+        product = admin_selectors.get_product_for_admin(product_id=product_id)
+        if product is None:
+            raise Http404
+        copy = services.duplicate_product(product=product)
+        return _product_response(request, copy.pk, status_code=status.HTTP_201_CREATED)
 
 
 class ProductListCreateView(StaffAPIView):

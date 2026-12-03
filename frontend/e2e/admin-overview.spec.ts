@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { findProduct, hasStockFor, placeGuestOrder, signInAsAdmin, uniqueEmail } from "./helpers";
+import { findProduct, hasStockFor, placeOrder, signInAsAdmin, uniqueEmail } from "./helpers";
 
 /** On a phone the menu hides behind a button; on a desktop it is always there. */
 async function openMenuIfHidden(page: import("@playwright/test").Page) {
@@ -58,7 +58,7 @@ test.describe("admin overview", () => {
   test("the top bar search finds an order", async ({ page, request }) => {
     const product = await findProduct(request, hasStockFor(1));
     const email = uniqueEmail();
-    const number = await placeGuestOrder(page, product.slug, email);
+    const number = await placeOrder(page, product.slug, email);
     await page.context().clearCookies();
     await signInAsAdmin(page);
 
@@ -74,7 +74,7 @@ test.describe("customers", () => {
   test("a guest who ordered appears with their order count, and links to their orders", async ({ page, request }) => {
     const product = await findProduct(request, hasStockFor(1));
     const email = uniqueEmail();
-    const number = await placeGuestOrder(page, product.slug, email);
+    const number = await placeOrder(page, product.slug, email);
     await page.context().clearCookies();
     await signInAsAdmin(page, "/admin/customers");
 

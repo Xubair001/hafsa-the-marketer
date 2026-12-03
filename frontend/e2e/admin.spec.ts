@@ -5,7 +5,7 @@ import {
   PASSWORD,
   PHOTO_1,
   PHOTO_2,
-  placeGuestOrder,
+  placeOrder,
   seedPublishedProduct,
   signInAsAdmin,
   uniqueEmail,
@@ -228,7 +228,7 @@ test.describe("managing orders", () => {
     await signInAsAdmin(page);
     const product = await seedPublishedProduct(page, { code: uniqueProductCode(), name: "Order Flow", priceRupees: 9000, stock: 5 });
     await page.context().clearCookies();
-    const number = await placeGuestOrder(page, product.slug);
+    const number = await placeOrder(page, product.slug);
     await page.context().clearCookies();
     await signInAsAdmin(page, "/admin/orders");
 
@@ -264,7 +264,7 @@ test.describe("managing orders", () => {
     await signInAsAdmin(page);
     const product = await seedPublishedProduct(page, { code: uniqueProductCode(), name: "Cancel Flow", priceRupees: 9000, stock: 5 });
     await page.context().clearCookies();
-    const number = await placeGuestOrder(page, product.slug);
+    const number = await placeOrder(page, product.slug);
     await page.context().clearCookies();
     await signInAsAdmin(page, "/admin/orders");
     await page.getByLabel("Search orders").fill(number);
@@ -291,7 +291,7 @@ test.describe("managing orders", () => {
     await signInAsAdmin(page);
     const product = await seedPublishedProduct(page, { code: uniqueProductCode(), name: "Note Flow", priceRupees: 9000, stock: 5 });
     await page.context().clearCookies();
-    const number = await placeGuestOrder(page, product.slug);
+    const number = await placeOrder(page, product.slug);
     await page.context().clearCookies();
     await signInAsAdmin(page, "/admin/orders");
     await page.getByLabel("Search orders").fill(number);
