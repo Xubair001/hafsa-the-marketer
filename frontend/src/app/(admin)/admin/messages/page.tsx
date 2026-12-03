@@ -63,7 +63,7 @@ async function MessagesList({ searchParams }: Pick<PageProps<"/admin/messages">,
       ) : (
         <ul className="space-y-4">
           {messages.results.map((message) => (
-            <li key={message.id} className="border border-line p-5" aria-label={`Message from ${message.name}`}>
+            <li key={message.id} className="rounded-xl border border-line bg-canvas p-5 shadow-[0_1px_2px_rgb(43_38_34/0.04)]" aria-label={`Message from ${message.name}`}>
               <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <p className="font-medium">{message.name}</p>

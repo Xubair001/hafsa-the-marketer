@@ -70,7 +70,7 @@ async function ProductsTable({ searchParams }: Pick<PageProps<"/admin/products">
       {products.results.length === 0 ? (
         <p className="border border-line p-10 text-center text-muted">No products match.</p>
       ) : (
-        <div className="overflow-x-auto border border-line">
+        <div className="overflow-x-auto rounded-xl border border-line bg-canvas">
           <table className="w-full min-w-[44rem] text-left text-sm">
             <thead className="border-b border-line bg-surface/60 text-xs uppercase tracking-[0.15em] text-muted">
               <tr>

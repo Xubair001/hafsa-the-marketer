@@ -2,7 +2,7 @@
 
 import re
 
-from django.db.models import Prefetch, Q, QuerySet
+from django.db.models import Count, Max, Prefetch, Q, QuerySet, Sum
 
 from .models import Order, OrderStatusChange
 
@@ -38,3 +38,26 @@ def get_order_for_admin(*, order_id: int) -> Order | None:
         .filter(pk=order_id)
         .first()
     )
+
+
+def list_customers(*, search: str = "") -> QuerySet:
+    """Everyone who has ordered (guests included), told apart by email, newest buyers first."""
+    queryset = (
+        Order.objects.order_by()
+        .values("email")
+        .annotate(
+            name=Max("recipient_name"),
+            phone_number=Max("phone_number"),
+            orders=Count("id"),
+            spent_minor=Sum("total_minor", filter=~Q(status__in=["cancelled", "returned"])),
+            last_order_at=Max("created_at"),
+            accounts=Count("user", distinct=True),
+        )
+    )
+    if search:
+        queryset = queryset.filter(
+            Q(email__icontains=search)
+            | Q(recipient_name__icontains=search)
+            | Q(phone_number__icontains=search)
+        )
+    return queryset.order_by("-last_order_at")

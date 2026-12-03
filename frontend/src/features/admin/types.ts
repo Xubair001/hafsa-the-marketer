@@ -3,6 +3,16 @@ export type DashboardSummary = {
   today: { orders: number; revenue_minor: number };
   pending_orders: number;
   open_messages: number;
+  exchanges_waiting: number;
+  restock_waiting: number;
+  last_30_days: {
+    orders: number;
+    revenue_minor: number;
+    average_order_minor: number;
+    previous_orders: number;
+    previous_revenue_minor: number;
+  };
+  customers: { total: number; new_last_7_days: number };
   low_stock: {
     count: number;
     items: { variant_id: number; product_id: number; product_code: string; product_name: string; size: string; available: number }[];
@@ -198,4 +208,27 @@ export type AdminStockDemand = {
   product_code: string;
   size: string;
   waiting: number;
+};
+
+export type AdminCustomer = {
+  email: string;
+  name: string;
+  phone_number: string;
+  orders: number;
+  spent_minor: number | null;
+  last_order_at: string;
+  has_account: boolean;
+};
+
+export type AdminStockRow = {
+  variant_id: number;
+  product_id: number;
+  product_name: string;
+  product_code: string;
+  size: string;
+  sku: string;
+  on_hand: number;
+  reserved: number;
+  available: number;
+  threshold: number;
 };

@@ -12,7 +12,7 @@ import { formatPrice } from "@/lib/format-price";
 
 export const metadata: Metadata = { title: "Order" };
 
-const CARD = "border border-line p-5";
+const CARD = "rounded-xl border border-line bg-canvas p-5 shadow-[0_1px_2px_rgb(43_38_34/0.04)]";
 
 export default function AdminOrderPage({ params }: PageProps<"/admin/orders/[id]">) {
   return (

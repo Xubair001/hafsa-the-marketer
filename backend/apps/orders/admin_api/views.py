@@ -101,3 +101,16 @@ class OrderTrackingView(APIView):
         serializer.is_valid(raise_exception=True)
         services.set_tracking(order=order, actor=request.user, **serializer.validated_data)
         return _order_response(order_id)
+
+
+class CustomerListView(APIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(responses={200: serializers.AdminCustomerSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        queryset = admin_selectors.list_customers(search=request.query_params.get("q", "").strip())
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response(
+            serializers.AdminCustomerSerializer(page, many=True).data
+        )

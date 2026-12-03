@@ -20,3 +20,18 @@ class StockAdjustmentSerializer(serializers.Serializer):
                 {"reason": f"Choose one of: {', '.join(str(r) for r in allowed)}."}
             )
         return attrs
+
+
+class StockOverviewSerializer(serializers.Serializer):
+    """One row of the stock list: a size of a piece and how many units can be sold."""
+
+    variant_id = serializers.IntegerField(source="id")
+    product_id = serializers.IntegerField()
+    product_name = serializers.CharField(source="product.name")
+    product_code = serializers.CharField(source="product.code")
+    size = serializers.CharField()
+    sku = serializers.CharField()
+    on_hand = serializers.IntegerField()
+    reserved = serializers.IntegerField()
+    available = serializers.IntegerField()
+    threshold = serializers.IntegerField()

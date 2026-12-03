@@ -7,10 +7,11 @@ from rest_framework.views import APIView
 
 from apps.catalog import admin_selectors as catalog_admin_selectors
 from apps.core.exceptions import DomainError
+from apps.core.pagination import StandardPagination
 from apps.core.permissions import IsStaffUser
 
 from .. import selectors, services
-from .serializers import StockAdjustmentSerializer
+from .serializers import StockAdjustmentSerializer, StockOverviewSerializer
 
 
 class NoStockLocationError(DomainError):
@@ -48,3 +49,19 @@ class VariantStockView(APIView):
             variant.pk, {"on_hand": 0, "reserved": 0}
         )
         return Response({**snapshot, "available": snapshot["on_hand"] - snapshot["reserved"]})
+
+
+class StockOverviewView(APIView):
+    """All sizes with their stock, scarcest first. Filter with ?state=low|out and ?q=."""
+
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(responses={200: StockOverviewSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        queryset = selectors.list_stock_overview(
+            search=request.query_params.get("q", "").strip(),
+            state=request.query_params.get("state", ""),
+        )
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(queryset, request, view=self)
+        return paginator.get_paginated_response(StockOverviewSerializer(page, many=True).data)

@@ -30,7 +30,7 @@ async function CouponsContent({ searchParams }: Pick<PageProps<"/admin/coupons">
 
   return (
     <div className="space-y-8">
-      <details className="border border-line p-5">
+      <details className="rounded-xl border border-line bg-canvas p-5 shadow-[0_1px_2px_rgb(43_38_34/0.04)]">
         <summary className="cursor-pointer text-xs font-medium uppercase tracking-[0.18em]">+ Add a coupon</summary>
         <div className="mt-5"><CouponForm /></div>
       </details>

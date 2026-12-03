@@ -5,6 +5,8 @@ import { fetchAsVisitor } from "@/lib/api-visitor";
 import type {
   AdminCategory,
   AdminCoupon,
+  AdminCustomer,
+  AdminStockRow,
   AdminExchange,
   AdminStockDemand,
   AdminShippingRule,
@@ -63,3 +65,9 @@ export const getAdminExchanges = (query: Query) =>
 
 export const getAdminStockDemand = (query: Query) =>
   getOrNotFound<Paginated<AdminStockDemand>>(withQuery("/admin/stock-alerts/", query));
+
+export const getAdminCustomers = (query: Query) =>
+  getOrNotFound<Paginated<AdminCustomer>>(withQuery("/admin/customers/", query));
+
+export const getAdminStock = (query: Query) =>
+  getOrNotFound<Paginated<AdminStockRow>>(withQuery("/admin/inventory/", query));

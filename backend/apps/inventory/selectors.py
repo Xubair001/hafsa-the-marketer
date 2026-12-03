@@ -2,7 +2,10 @@
 
 from collections.abc import Iterable
 
-from django.db.models import F, QuerySet, Sum
+from django.db.models import F, Max, Q, QuerySet, Sum
+from django.db.models.functions import Coalesce
+
+from apps.catalog.models import ProductVariant
 
 from .models import Location, StockLevel
 
@@ -49,3 +52,29 @@ def list_in_stock_variant_ids() -> QuerySet:
         .filter(available__gt=0)
         .values("variant_id")
     )
+
+
+def list_stock_overview(*, search: str = "", state: str = "") -> QuerySet[ProductVariant]:
+    """Every sellable size with its stock, scarcest first. `state`: "low" or "out" narrows it."""
+    active = Q(stock_levels__location__is_active=True)
+    queryset = (
+        ProductVariant.objects.filter(is_active=True, product__deleted_at__isnull=True)
+        .select_related("product")
+        .annotate(
+            on_hand=Coalesce(Sum("stock_levels__quantity_on_hand", filter=active), 0),
+            reserved=Coalesce(Sum("stock_levels__quantity_reserved", filter=active), 0),
+            threshold=Coalesce(Max("stock_levels__low_stock_threshold", filter=active), 2),
+        )
+        .annotate(available=F("on_hand") - F("reserved"))
+    )
+    if search:
+        queryset = queryset.filter(
+            Q(product__name__icontains=search)
+            | Q(product__code__icontains=search)
+            | Q(sku__icontains=search)
+        )
+    if state == "out":
+        queryset = queryset.filter(available__lte=0)
+    elif state == "low":
+        queryset = queryset.filter(available__gt=0, available__lte=F("threshold"))
+    return queryset.order_by("available", "product__name", "id")

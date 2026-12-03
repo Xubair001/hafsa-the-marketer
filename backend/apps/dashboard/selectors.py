@@ -2,12 +2,15 @@
 
 from datetime import timedelta
 
-from django.db.models import Count, Sum
+from django.db.models import Count, Min, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from apps.content import selectors as content_selectors
+from apps.exchanges import selectors as exchange_selectors
+from apps.exchanges.enums import ExchangeStatus
 from apps.inventory import selectors as inventory_selectors
+from apps.notifications import selectors as notification_selectors
 from apps.orders.enums import OrderStatus
 from apps.orders.models import Order, OrderItem
 
@@ -68,6 +71,39 @@ def _low_stock() -> dict:
     return {"count": levels.count(), "items": items}
 
 
+def _period_totals(*, start, end) -> dict:
+    totals = (
+        Order.objects.filter(created_at__gte=start, created_at__lt=end)
+        .exclude(status__in=NOT_A_SALE)
+        .aggregate(orders=Count("id"), revenue_minor=Sum("total_minor"))
+    )
+    return {"orders": totals["orders"] or 0, "revenue_minor": totals["revenue_minor"] or 0}
+
+
+def _month_comparison(*, now) -> dict:
+    """The last 30 days next to the 30 days before, so the owner can see the direction."""
+    window = timedelta(days=TOP_PRODUCTS_WINDOW_DAYS)
+    current = _period_totals(start=now - window, end=now + timedelta(seconds=1))
+    previous = _period_totals(start=now - 2 * window, end=now - window)
+    average = current["revenue_minor"] // current["orders"] if current["orders"] else 0
+    return {
+        "orders": current["orders"],
+        "revenue_minor": current["revenue_minor"],
+        "average_order_minor": average,
+        "previous_orders": previous["orders"],
+        "previous_revenue_minor": previous["revenue_minor"],
+    }
+
+
+def _customers(*, now) -> dict:
+    """Everyone who ordered, guests included, told apart by email."""
+    first_orders = Order.objects.values("email").annotate(first=Min("created_at"))
+    return {
+        "total": first_orders.count(),
+        "new_last_7_days": first_orders.filter(first__gte=now - timedelta(days=7)).count(),
+    }
+
+
 def get_dashboard_summary() -> dict:
     now = timezone.now()
     today = timezone.localdate()
@@ -83,6 +119,12 @@ def get_dashboard_summary() -> dict:
         },
         "pending_orders": Order.objects.filter(status=OrderStatus.PENDING).count(),
         "open_messages": content_selectors.count_open_messages(),
+        "exchanges_waiting": exchange_selectors.list_for_admin(
+            status=ExchangeStatus.REQUESTED
+        ).count(),
+        "restock_waiting": notification_selectors.list_demand().count(),
+        "last_30_days": _month_comparison(now=now),
+        "customers": _customers(now=now),
         "low_stock": _low_stock(),
         "sales_last_7_days": _sales_by_day(
             since_date=today - timedelta(days=SALES_WINDOW_DAYS - 1)

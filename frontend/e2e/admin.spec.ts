@@ -246,8 +246,12 @@ test.describe("managing orders", () => {
       ["delivered", "returned"],
     ];
     for (const [step, next] of steps) {
-      await page.getByRole("button", { name: `Mark as ${step}`, exact: true }).click();
-      await expect(page.getByRole("button", { name: `Mark as ${next}`, exact: true })).toBeVisible();
+      // A click made before the page is interactive does nothing, so retry until the next step shows.
+      // The step's own button disappears once it worked, so a retry can never advance twice.
+      await expect(async () => {
+        await page.getByRole("button", { name: `Mark as ${step}`, exact: true }).click({ timeout: 2_000 });
+        await expect(page.getByRole("button", { name: `Mark as ${next}`, exact: true })).toBeVisible({ timeout: 3_000 });
+      }).toPass({ timeout: 20_000 });
     }
     const timeline = page.getByRole("region", { name: "Timeline" });
     await expect(timeline).toContainText(/delivered/i);
@@ -267,8 +271,11 @@ test.describe("managing orders", () => {
     await page.getByRole("button", { name: "Search" }).click();
     await page.getByRole("link", { name: number }).click();
 
-    await page.getByRole("button", { name: "Cancel order" }).click();
-    await expect(page.getByRole("alertdialog")).toContainText("go back on the shelf");
+    // A click before the page is interactive does nothing, so retry until the question appears.
+    await expect(async () => {
+      await page.getByRole("button", { name: "Cancel order" }).click({ timeout: 2_000 });
+      await expect(page.getByRole("alertdialog")).toContainText("go back on the shelf", { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
     await page.getByRole("button", { name: "Keep order" }).click();
     await expect(page.getByRole("button", { name: "Mark as confirmed" })).toBeVisible(); // nothing changed
 
@@ -291,9 +298,11 @@ test.describe("managing orders", () => {
     await page.getByRole("button", { name: "Search" }).click();
     await page.getByRole("link", { name: number }).click();
 
-    await page.getByLabel("Add a note to the timeline").fill("Customer wants evening delivery");
-    await page.getByRole("button", { name: "Save note" }).click();
-
-    await expect(page.getByRole("region", { name: "Timeline" })).toContainText("Customer wants evening delivery");
+    // Saving before the page is interactive does nothing, so retry until the note shows on the timeline.
+    await expect(async () => {
+      await page.getByLabel("Add a note to the timeline").fill("Customer wants evening delivery");
+      await page.getByRole("button", { name: "Save note" }).click({ timeout: 2_000 });
+      await expect(page.getByRole("region", { name: "Timeline" })).toContainText("Customer wants evening delivery", { timeout: 3_000 });
+    }).toPass({ timeout: 20_000 });
   });
 });

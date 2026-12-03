@@ -106,3 +106,16 @@ class OrderNoteInputSerializer(serializers.Serializer):
 class TrackingInputSerializer(serializers.Serializer):
     courier_name = serializers.CharField(max_length=60)
     tracking_number = serializers.CharField(max_length=60)
+
+
+class AdminCustomerSerializer(serializers.Serializer):
+    email = serializers.EmailField()
+    name = serializers.CharField()
+    phone_number = serializers.CharField()
+    orders = serializers.IntegerField()
+    spent_minor = serializers.IntegerField(allow_null=True)
+    last_order_at = serializers.DateTimeField()
+    has_account = serializers.SerializerMethodField()
+
+    def get_has_account(self, row: dict) -> bool:
+        return bool(row["accounts"])
