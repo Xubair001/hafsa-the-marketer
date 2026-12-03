@@ -108,9 +108,17 @@ test.describe("contact form", () => {
   });
 
   test("the admin dashboard shows how many messages are waiting", async ({ page }) => {
+    // The dashboard only lists what is waiting, so make sure one message is.
+    await page.request.get("/api/v1/auth/csrf/");
+    const csrf = (await page.context().cookies()).find((cookie) => cookie.name === "csrftoken")?.value ?? "";
+    const sent = await page.request.post("/api/v1/contact/", {
+      headers: { "X-CSRFToken": csrf },
+      data: { name: "Test Customer", email: "e2e+dash@example.com", message: "E2E message for the dashboard count" },
+    });
+    expect(sent.ok()).toBeTruthy();
     await signInAsAdmin(page);
 
-    await expect(page.getByText("Customer messages")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Needs your attention" })).toBeVisible();
     await page.getByRole("link", { name: /Customer messages/ }).click();
     await expect(page).toHaveURL(/\/admin\/messages\?state=open/);
   });
