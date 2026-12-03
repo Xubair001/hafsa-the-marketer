@@ -21,6 +21,8 @@ export default defineConfig({
   reporter: isCI ? [["list"], ["github"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3010",
+    // A stuck click or fill fails after 15s naming itself, instead of silently using up the whole test timeout.
+    actionTimeout: isCI ? 15_000 : 10_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
   },
