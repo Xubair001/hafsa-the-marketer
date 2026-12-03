@@ -18,7 +18,7 @@ export default defineConfig({
   expect: { timeout: isCI ? 10_000 : 5_000 },
   forbidOnly: isCI, // a stray test.only must never silently skip the rest of the suite
   retries: isCI ? 1 : 0, // one retry in CI absorbs a rare slow-machine hiccup without hiding real failures
-  reporter: isCI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  reporter: isCI ? [["list"], ["github"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3010",
     trace: "retain-on-failure",
