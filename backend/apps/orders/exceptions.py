@@ -19,3 +19,7 @@ class OrderNotFoundError(NotFoundError):
 
 class InvalidStatusChangeError(ConflictError):
     default_code = "invalid_status_change"
+
+
+class TrackingNotAllowedError(ConflictError):
+    default_code = "tracking_not_allowed"

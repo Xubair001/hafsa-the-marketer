@@ -48,6 +48,19 @@ export function OrderActions({ order }: OrderActionsProps) {
     });
   }
 
+  function handleTracking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    void run(() =>
+      apiPost(`/admin/orders/${order.id}/tracking/`, {
+        courier_name: String(form.get("courier_name") ?? "").trim(),
+        tracking_number: String(form.get("tracking_number") ?? "").trim(),
+      }),
+    );
+  }
+
+  const canAddTracking = ["packed", "shipped", "delivered"].includes(order.status);
+
   return (
     <div className="space-y-6">
       {error && <p role="alert" className="border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">{error}</p>}
@@ -84,6 +97,15 @@ export function OrderActions({ order }: OrderActionsProps) {
           </div>
         )}
       </section>
+
+      {canAddTracking && (
+        <form onSubmit={handleTracking} className="space-y-3" aria-label="Courier tracking">
+          <h2 className="text-xl">Courier tracking</h2>
+          <TextField label="Courier" name="courier_name" maxLength={60} required defaultValue={order.courier_name} placeholder="e.g. TCS, Leopards" />
+          <TextField label="Tracking number" name="tracking_number" maxLength={60} required defaultValue={order.tracking_number} />
+          <Button type="submit" variant="outline" isLoading={isBusy}>Save tracking</Button>
+        </form>
+      )}
 
       <form onSubmit={handleNote} className="space-y-3" aria-label="Add a note">
         <TextField label="Add a note to the timeline" name="note" maxLength={255} placeholder="e.g. Customer asked for evening delivery" />

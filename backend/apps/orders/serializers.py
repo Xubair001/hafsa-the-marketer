@@ -4,8 +4,9 @@ from rest_framework import serializers
 
 from apps.accounts.models.user import phone_number_validator
 
-from .enums import PaymentMethod
-from .models import Order, OrderItem
+from . import selectors
+from .enums import OrderStatus, PaymentMethod
+from .models import Order, OrderItem, OrderStatusChange
 
 
 class CheckoutInputSerializer(serializers.Serializer):
@@ -30,6 +31,7 @@ class OrderItemSerializer(serializers.ModelSerializer):
     class Meta:
         model = OrderItem
         fields = (
+            "id",
             "product_name",
             "product_code",
             "size",
@@ -38,6 +40,25 @@ class OrderItemSerializer(serializers.ModelSerializer):
             "line_total_minor",
         )
         read_only_fields = fields
+
+
+class TimelineEventSerializer(serializers.ModelSerializer):
+    status = serializers.CharField(source="to_status", read_only=True)
+    label = serializers.SerializerMethodField()
+    at = serializers.DateTimeField(source="created_at", read_only=True)
+
+    class Meta:
+        model = OrderStatusChange
+        fields = ("status", "label", "at")
+        read_only_fields = fields
+
+    def get_label(self, change: OrderStatusChange) -> str:
+        return OrderStatus(change.to_status).label
+
+
+class TrackingLookupSerializer(serializers.Serializer):
+    order_number = serializers.CharField(max_length=20)
+    email = serializers.EmailField()
 
 
 class OrderDetailSerializer(serializers.ModelSerializer):
@@ -51,6 +72,7 @@ class OrderDetailSerializer(serializers.ModelSerializer):
         source="get_payment_method_display", read_only=True
     )
     delivery_to = serializers.SerializerMethodField()
+    timeline = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -59,6 +81,9 @@ class OrderDetailSerializer(serializers.ModelSerializer):
             "number",
             "status",
             "status_label",
+            "courier_name",
+            "tracking_number",
+            "timeline",
             "payment_method",
             "payment_method_label",
             "payment_status",
@@ -76,6 +101,11 @@ class OrderDetailSerializer(serializers.ModelSerializer):
 
     def get_delivery_to(self, order: Order) -> dict:
         return {"recipient_name": order.recipient_name, "city": order.city}
+
+    def get_timeline(self, order: Order) -> list[dict]:
+        return TimelineEventSerializer(
+            selectors.list_customer_timeline(order=order), many=True
+        ).data
 
 
 class OrderInvoiceSerializer(OrderDetailSerializer):

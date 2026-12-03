@@ -5,7 +5,11 @@ import { Suspense } from "react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { getCurrentUser } from "@/features/auth/api/get-session";
+import { getExchangeOptions } from "@/features/exchanges/api/get-exchange-options";
+import { ExchangeSection } from "@/features/exchanges/components/ExchangeSection";
 import { getOrder } from "@/features/orders/api/get-orders";
+import { OrderTimeline } from "@/features/orders/components/OrderTimeline";
 import { formatPrice } from "@/lib/format-price";
 
 // A private confirmation page: it must never be indexed or shared in search results.
@@ -25,14 +29,16 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
   const { id } = await params;
   const order = await getOrder(id);
   if (!order) notFound();
+  const [exchangeOptions, user] = await Promise.all([getExchangeOptions(order.public_id), getCurrentUser()]);
 
   return (
     <>
       <header className="mb-10 text-center">
         <p className="mb-3 text-xs uppercase tracking-[0.3em] text-success">Thank you</p>
-        <h1 className="text-4xl sm:text-5xl">Your order is received</h1>
+        <h1 className="text-4xl sm:text-5xl">{order.status === "pending" ? "Your order is received" : `Order ${order.status_label.toLowerCase()}`}</h1>
         <p className="mt-4 text-muted">
-          Order <strong className="text-ink">{order.number}</strong>. We will contact you shortly to confirm it.
+          Order <strong className="text-ink">{order.number}</strong>.{" "}
+          {order.status === "pending" ? "We will contact you shortly to confirm it." : "Here is where it is right now."}
         </p>
       </header>
 
@@ -75,6 +81,10 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
           <dd>{order.status_label}</dd>
         </div>
       </dl>
+
+      <OrderTimeline order={order} />
+
+      <ExchangeSection orderId={order.public_id} options={exchangeOptions} isSignedIn={user !== null} />
 
       <div className="mt-12 flex flex-wrap justify-center gap-4">
         <ButtonLink href={`/orders/${order.public_id}/invoice`} variant="outline">View invoice</ButtonLink>

@@ -19,6 +19,7 @@ from .serializers import (
     OrderDetailSerializer,
     OrderInvoiceSerializer,
     OrderSummarySerializer,
+    TrackingLookupSerializer,
 )
 
 
@@ -84,3 +85,25 @@ class OrderInvoiceView(APIView):
         if order is None:
             raise OrderNotFoundError("We could not find that order.")
         return Response(OrderInvoiceSerializer(order).data)
+
+
+class OrderTrackingLookupView(APIView):
+    """Guests find their order from the number and email in their confirmation message."""
+
+    permission_classes = [AllowAny]
+    throttle_scope = "lookup"
+
+    @extend_schema(request=TrackingLookupSerializer, responses={200: OrderDetailSerializer})
+    def post(self, request: Request) -> Response:
+        serializer = TrackingLookupSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        order = selectors.find_order_by_number_and_email(
+            order_number=serializer.validated_data["order_number"],
+            email=serializer.validated_data["email"],
+        )
+        if order is None:
+            raise OrderNotFoundError(
+                "We could not find an order with that number and email. "
+                "Please check both and try again."
+            )
+        return Response(OrderDetailSerializer(order).data)

@@ -48,6 +48,10 @@ class Order(TimeStampedModel):
 
     customer_note = models.TextField(blank=True)
 
+    # Filled in by staff when the parcel is handed to a courier.
+    courier_name = models.CharField(max_length=60, blank=True)
+    tracking_number = models.CharField(max_length=60, blank=True)
+
     class Meta:
         ordering = ["-created_at", "-id"]
         constraints = [

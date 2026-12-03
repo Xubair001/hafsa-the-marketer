@@ -7,6 +7,7 @@ from apps.catalog.models import Category, Product
 from apps.content.models import ContactMessage
 from apps.coupons.models import Coupon, CouponRedemption
 from apps.inventory.models import StockMovement
+from apps.notifications.models import StockAlert
 
 E2E_CODE_PREFIX = "E2E-"
 E2E_CATEGORY_PREFIX = "E2E "
@@ -30,4 +31,5 @@ class Command(BaseCommand):
         CouponRedemption.objects.filter(coupon__in=test_coupons).delete()
         test_coupons.delete()
         ContactMessage.objects.filter(message__startswith="E2E message").delete()
+        StockAlert.objects.filter(email__startswith="e2e+").delete()
         self.stdout.write(self.style.SUCCESS(f"Removed {count} test products."))

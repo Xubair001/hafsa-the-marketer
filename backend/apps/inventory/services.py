@@ -9,6 +9,7 @@ from django.utils import timezone
 
 from apps.catalog import selectors as catalog_selectors
 from apps.core.revalidation import request_storefront_refresh
+from apps.notifications.tasks import send_back_in_stock_alerts
 
 from .enums import MovementReason, ReservationStatus
 from .exceptions import (
@@ -61,6 +62,8 @@ def receive_stock(
     )
     level.refresh_from_db()
     _refresh_product_page(variant_id=variant_id)
+    # Shoppers waiting for this size are emailed once the new stock is safely saved.
+    transaction.on_commit(lambda: send_back_in_stock_alerts.delay(variant_id))
     return level
 
 

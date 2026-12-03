@@ -84,3 +84,20 @@ class OrderNoteView(APIView):
             order=order, note=serializer.validated_data["note"], actor=request.user
         )
         return _order_response(order_id, status_code=status.HTTP_201_CREATED)
+
+
+class OrderTrackingView(APIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(
+        request=serializers.TrackingInputSerializer,
+        responses={200: serializers.AdminOrderDetailSerializer},
+    )
+    def post(self, request: Request, order_id: int) -> Response:
+        order = admin_selectors.get_order_for_admin(order_id=order_id)
+        if order is None:
+            raise Http404
+        serializer = serializers.TrackingInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.set_tracking(order=order, actor=request.user, **serializer.validated_data)
+        return _order_response(order_id)

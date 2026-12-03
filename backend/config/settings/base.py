@@ -14,6 +14,9 @@ DEBUG = env.bool("DJANGO_DEBUG", default=False)
 ALLOWED_HOSTS = env.list("DJANGO_ALLOWED_HOSTS", default=[])
 
 SITE_NAME = env("SITE_NAME", default="Hafsa - The Marketer")
+
+# How many days after delivery a customer may ask to exchange a piece for another size.
+EXCHANGE_WINDOW_DAYS = env.int("EXCHANGE_WINDOW_DAYS", default=7)
 FRONTEND_URL = env("FRONTEND_URL", default="http://localhost:3010")
 # Lets the API tell the website to refresh cached pages. Disabled while the secret is empty.
 REVALIDATE_SECRET = env("REVALIDATE_SECRET", default="")
@@ -44,6 +47,8 @@ INSTALLED_APPS = [
     "apps.wishlist",
     "apps.shipping",
     "apps.coupons",
+    "apps.exchanges",
+    "apps.notifications",
 ]
 
 MIDDLEWARE = [
@@ -127,6 +132,8 @@ REST_FRAMEWORK = {
         "checkout": "30/min",
         # The public contact form: a few messages a minute is plenty for a real person.
         "contact": "5/min",
+        # Public look-ups that take an order number and email, or an email for restock alerts.
+        "lookup": "10/min",
     },
     # How many reverse proxies sit in front of Django (for example Cloudflare + a load balancer).
     # Needed so rate limits see each customer's real address instead of the proxy's.
@@ -143,6 +150,10 @@ SPECTACULAR_SETTINGS = {
     "ENUM_NAME_OVERRIDES": {
         "OrderStatusEnum": "apps.orders.enums.OrderStatus",
         "ProductStatusEnum": "apps.catalog.enums.ProductStatus",
+        "ExchangeStatusEnum": "apps.exchanges.enums.ExchangeStatus",
+        "ExchangeReasonEnum": "apps.exchanges.enums.ExchangeReason",
+        "StockMovementReasonEnum": "apps.inventory.enums.MovementReason",
+        "VariantSizeEnum": "apps.catalog.enums.VariantSize",
     },
 }
 

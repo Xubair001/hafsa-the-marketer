@@ -103,12 +103,12 @@ export async function seedPublishedProduct(page: Page, product: SeedProduct) {
 }
 
 /** Buys one piece as a guest and returns the order number (for example "HM-000123"). */
-export async function placeGuestOrder(page: Page, productSlug: string): Promise<string> {
+export async function placeGuestOrder(page: Page, productSlug: string, email = uniqueEmail()): Promise<string> {
   await page.goto(`/products/${productSlug}`);
   await page.getByRole("button", { name: "Add to bag" }).click();
   await expect(page.getByText("Added to your bag.")).toBeVisible();
   await page.goto("/checkout");
-  await page.getByLabel("Email").fill(uniqueEmail());
+  await page.getByLabel("Email").fill(email);
   await page.getByLabel("Mobile number").fill("+923001234567");
   await page.getByLabel("Full name").fill("Admin Test Buyer");
   await page.getByLabel("Address", { exact: true }).fill("12 Garden Road");
@@ -121,3 +121,15 @@ export async function placeGuestOrder(page: Page, productSlug: string): Promise<
   if (!number) throw new Error("Could not read the order number from the confirmation page.");
   return number;
 }
+
+/** Calls a staff API endpoint as the signed-in admin (the admin screens have their own tests). */
+export async function adminPost(page: Page, path: string, data: Record<string, unknown>) {
+  const csrf = (await page.context().cookies()).find((cookie) => cookie.name === "csrftoken")?.value;
+  if (!csrf) throw new Error("Sign in as admin first.");
+  const response = await page.request.post(`/api/v1${path}`, { data, headers: { "X-CSRFToken": csrf } });
+  expect(response.ok(), `${path}: ${await response.text()}`).toBeTruthy();
+  return response.json();
+}
+
+/** The numeric id staff URLs use, from a number like "HM-000123". */
+export const orderIdFromNumber = (number: string) => Number(number.replace("HM-", ""));

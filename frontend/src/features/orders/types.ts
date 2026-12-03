@@ -1,4 +1,5 @@
 export type OrderItem = {
+  id: number;
   product_name: string;
   product_code: string;
   size: string;
@@ -7,11 +8,16 @@ export type OrderItem = {
   line_total_minor: number;
 };
 
+export type TimelineEvent = { status: string; label: string; at: string };
+
 export type OrderDetail = {
   public_id: string;
   number: string;
   status: string;
   status_label: string;
+  courier_name: string;
+  tracking_number: string;
+  timeline: TimelineEvent[];
   payment_method: string;
   payment_method_label: string;
   payment_status: string;

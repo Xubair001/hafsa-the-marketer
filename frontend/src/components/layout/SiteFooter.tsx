@@ -5,6 +5,7 @@ import { Container } from "@/components/ui/Container";
 import { SITE_NAME } from "@/lib/config";
 
 const HELP_LINKS = [
+  { href: "/track-order", label: "Track your order" },
   { href: "/pages/contact-us", label: "Contact us" },
   { href: "/pages/shipping-policy", label: "Shipping" },
   { href: "/pages/exchange-policy", label: "Exchange policy" },

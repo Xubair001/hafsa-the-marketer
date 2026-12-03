@@ -10,6 +10,7 @@ import { ApiRequestError } from "@/lib/api-browser";
 import { formatPrice } from "@/lib/format-price";
 
 import type { ProductVariant } from "../types";
+import { NotifyMeForm } from "./NotifyMeForm";
 import { IS_PREVIEW } from "@/lib/config";
 
 type PurchasePanelProps = { variants: ProductVariant[]; productId: string; productName: string };
@@ -26,10 +27,11 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
   const [feedback, setFeedback] = useState<Feedback>();
 
   const selected = variants.find((variant) => variant.id === selectedId);
+  const isSelectedSoldOut = selected?.stock_status === "out_of_stock";
   const isOnSale = selected?.compare_at_price_minor != null;
 
   async function handleAdd() {
-    if (!selected) return;
+    if (!selected || isSelectedSoldOut) return;
     setIsAdding(true);
     setFeedback(undefined);
     try {
@@ -66,7 +68,7 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
             return (
               <Chip
                 key={variant.id}
-                disabled={isSoldOut}
+                className={isSoldOut && !isSelected ? "line-through opacity-60" : ""}
                 selected={isSelected}
                 onClick={() => {
                   setSelectedId(variant.id);
@@ -85,8 +87,12 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
         {!firstAvailable && <p className="mt-3 text-sm text-muted">This piece is currently sold out.</p>}
       </fieldset>
 
-      <Button onClick={handleAdd} disabled={!selected || IS_PREVIEW} isLoading={isAdding} size="lg" fullWidth>
-        {IS_PREVIEW ? "Bag opens at launch" : isAdding ? "Adding..." : firstAvailable ? "Add to bag" : "Sold out"}
+      {selected && isSelectedSoldOut && (
+        <NotifyMeForm key={selected.id} variantId={selected.id} sizeLabel={SIZE_LABELS[selected.size] ?? selected.size} />
+      )}
+
+      <Button onClick={handleAdd} disabled={!selected || isSelectedSoldOut || IS_PREVIEW} isLoading={isAdding} size="lg" fullWidth>
+        {IS_PREVIEW ? "Bag opens at launch" : isAdding ? "Adding..." : isSelectedSoldOut || !firstAvailable ? "Sold out" : "Add to bag"}
       </Button>
 
       <WishlistButton productId={productId} productName={productName} variant="inline" />

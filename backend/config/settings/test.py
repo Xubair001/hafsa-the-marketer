@@ -15,6 +15,7 @@ REST_FRAMEWORK = {
         "auth": "100000/min",
         "checkout": "100000/min",
         "contact": "100000/min",
+        "lookup": "100000/min",
     },
 }
 

@@ -41,6 +41,8 @@ export type AdminOrderDetail = AdminOrderListItem & {
   discount_minor: number;
   coupon_code: string;
   customer_note: string;
+  courier_name: string;
+  tracking_number: string;
   items: { product_name: string; product_code: string; sku: string; size: string; quantity: number; unit_price_minor: number; line_total_minor: number }[];
   history: { from_status: string; to_status: string; note: string; changed_by: string | null; created_at: string }[];
   allowed_next_statuses: { value: string; label: string }[];
@@ -167,4 +169,33 @@ export type AdminShippingRule = {
   fee_minor: number;
   free_over_minor: number | null;
   is_active: boolean;
+};
+
+export type AdminExchange = {
+  id: number;
+  order_id: number;
+  order_number: string;
+  customer_name: string;
+  customer_email: string;
+  product_name: string;
+  quantity: number;
+  current_size: string;
+  requested_size: string;
+  reason: string;
+  reason_label: string;
+  note: string;
+  status: string;
+  status_label: string;
+  staff_note: string;
+  created_at: string;
+  resolved_at: string | null;
+  allowed_next_statuses: { value: string; label: string }[];
+};
+
+export type AdminStockDemand = {
+  variant_id: number;
+  product_name: string;
+  product_code: string;
+  size: string;
+  waiting: number;
 };

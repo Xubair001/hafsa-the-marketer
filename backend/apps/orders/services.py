@@ -18,6 +18,7 @@ from .exceptions import (
     InvalidStatusChangeError,
     OrderStockError,
     PaymentMethodNotAllowedError,
+    TrackingNotAllowedError,
 )
 from .models import Order, OrderItem, OrderStatusChange
 from .pricing import DOMESTIC_COUNTRY_CODE
@@ -198,3 +199,27 @@ def add_order_note(*, order: Order, note: str, actor) -> OrderStatusChange:
     return OrderStatusChange.objects.create(
         order=order, from_status=order.status, to_status=order.status, note=note, changed_by=actor
     )
+
+
+TRACKABLE_STATUSES = (OrderStatus.PACKED, OrderStatus.SHIPPED, OrderStatus.DELIVERED)
+
+
+@transaction.atomic
+def set_tracking(*, order: Order, courier_name: str, tracking_number: str, actor) -> Order:
+    """Record the courier and tracking number for a parcel, and log it on the timeline."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in TRACKABLE_STATUSES:
+        raise TrackingNotAllowedError(
+            "Tracking can be added once the order is packed, shipped or delivered."
+        )
+    order.courier_name = courier_name.strip()
+    order.tracking_number = tracking_number.strip()
+    order.save(update_fields=["courier_name", "tracking_number", "updated_at"])
+    OrderStatusChange.objects.create(
+        order=order,
+        from_status=order.status,
+        to_status=order.status,
+        note=f"Tracking: {order.courier_name} {order.tracking_number}".strip(),
+        changed_by=actor,
+    )
+    return order

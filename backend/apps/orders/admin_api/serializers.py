@@ -79,6 +79,8 @@ class AdminOrderDetailSerializer(AdminOrderListSerializer):
             "discount_minor",
             "coupon_code",
             "customer_note",
+            "courier_name",
+            "tracking_number",
             "items",
             "history",
             "allowed_next_statuses",
@@ -99,3 +101,8 @@ class StatusChangeInputSerializer(serializers.Serializer):
 
 class OrderNoteInputSerializer(serializers.Serializer):
     note = serializers.CharField(max_length=255)
+
+
+class TrackingInputSerializer(serializers.Serializer):
+    courier_name = serializers.CharField(max_length=60)
+    tracking_number = serializers.CharField(max_length=60)

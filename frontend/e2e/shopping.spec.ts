@@ -41,12 +41,15 @@ test.describe("product page and shopping bag", () => {
     await expect(page.getByText("Your bag is empty.")).toBeVisible();
   });
 
-  test("a sold-out size cannot be selected", async ({ page }) => {
+  test("a sold-out size cannot be bought", async ({ page }) => {
     // NP-900 is the demo piece whose size L is always sold out (see the seed command).
     await page.goto("/products/np-900");
-
-    await expect(page.getByRole("button", { name: "L (sold out)", exact: true })).toBeDisabled();
     await expect(page.getByRole("button", { name: "S", exact: true })).toBeEnabled();
+
+    await page.getByRole("button", { name: "L (sold out)", exact: true }).click();
+
+    await expect(page.getByRole("button", { name: "Sold out", exact: true })).toBeDisabled();
+    await expect(page.getByRole("form", { name: "Notify me when size L is back" })).toBeVisible();
   });
 
   test("a bag filled as a guest follows the shopper after they create an account", async ({ page, request }) => {
