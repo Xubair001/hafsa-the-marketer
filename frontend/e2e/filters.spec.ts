@@ -11,15 +11,21 @@ async function cardPrices(page: Page): Promise<number[]> {
 
 const productCount = async (page: Page) => Number((await page.getByRole("status").first().innerText()).match(/\d+/)?.[0]);
 
-/** On a phone the filters are behind a toggle; on desktop they are always visible. */
+/**
+ * On a phone the filters are behind a toggle; on desktop they are always visible.
+ *
+ * The page streams in and then hydrates. On a slow machine hydration can redraw the toggle after it was
+ * tapped and snap the panel shut again, so wait for the page to settle first and re-open if it closed.
+ */
 async function openFilters(page: Page) {
-  // The page streams in: wait until the filters exist before deciding whether they need opening.
   await page.locator("#filters-toggle").waitFor({ state: "attached" });
+  await page.waitForLoadState("networkidle");
   const label = page.locator('label[for="filters-toggle"]');
-  if (await label.isVisible()) {
-    await label.click();
+  if (!(await label.isVisible())) return; // desktop: always open
+  await expect(async () => {
+    if (!(await page.locator("#filter-panel").isVisible())) await label.click();
     await expect(page.locator("#filter-panel")).toBeVisible();
-  }
+  }).toPass({ timeout: 15_000 });
 }
 
 test.describe("filtering and sorting", () => {
