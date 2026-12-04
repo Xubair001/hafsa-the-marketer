@@ -263,3 +263,28 @@ class BulkActionResultSerializer(serializers.Serializer):
     changed = serializers.IntegerField()
     unchanged = serializers.IntegerField()
     skipped = serializers.ListField(child=serializers.DictField())
+
+
+class ProductImportInputSerializer(serializers.Serializer):
+    file = serializers.FileField()
+    dry_run = serializers.BooleanField(required=False, default=False)
+
+
+class ProductImportResultSerializer(serializers.Serializer):
+    dry_run = serializers.BooleanField()
+    saved = serializers.BooleanField()
+    products = serializers.IntegerField()
+    sizes = serializers.IntegerField()
+    new_products = serializers.IntegerField()
+    errors = serializers.ListField(child=serializers.DictField())
+    products_created = serializers.IntegerField(required=False)
+    products_updated = serializers.IntegerField(required=False)
+    sizes_created = serializers.IntegerField(required=False)
+    sizes_updated = serializers.IntegerField(required=False)
+
+
+class PhotoMatchResultSerializer(serializers.Serializer):
+    attached = serializers.IntegerField()
+    products = serializers.IntegerField()
+    unmatched = serializers.ListField(child=serializers.CharField())
+    failed = serializers.ListField(child=serializers.CharField())

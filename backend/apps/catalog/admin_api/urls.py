@@ -7,6 +7,17 @@ urlpatterns = [
     path(
         "categories/<int:category_id>/", views.CategoryDetailView.as_view(), name="category-detail"
     ),
+    path("products/import/", views.ProductImportView.as_view(), name="product-import"),
+    path(
+        "products/import/template/",
+        views.ProductImportTemplateView.as_view(),
+        name="product-import-template",
+    ),
+    path(
+        "products/import/photos/",
+        views.ProductPhotoMatchView.as_view(),
+        name="product-import-photos",
+    ),
     path("products/bulk/", views.ProductBulkView.as_view(), name="product-bulk"),
     path("products/", views.ProductListCreateView.as_view(), name="product-list"),
     path("products/<int:product_id>/", views.ProductDetailView.as_view(), name="product-detail"),

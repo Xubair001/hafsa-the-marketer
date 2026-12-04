@@ -1,6 +1,7 @@
 """Thin HTTP layer for managing the catalog. Staff only."""
 
-from django.http import Http404
+from django.http import Http404, HttpResponse
+from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
@@ -13,7 +14,8 @@ from apps.core.pagination import StandardPagination
 from apps.core.permissions import IsStaffUser
 from apps.inventory import selectors as inventory_selectors
 
-from .. import admin_selectors, services
+from .. import admin_selectors, importing, services
+from ..exceptions import InvalidCatalogDataError
 from . import serializers
 
 ALL_PARSERS = [JSONParser, MultiPartParser, FormParser]
@@ -277,3 +279,57 @@ class ImageDetailView(StaffAPIView):
         product_id = image.product_id
         services.remove_product_image(image=image)
         return _product_response(request, product_id)
+
+
+class ProductImportTemplateView(StaffAPIView):
+    """A ready-to-fill spreadsheet with the right columns and two example rows."""
+
+    @extend_schema(responses={200: OpenApiTypes.STR})
+    def get(self, request: Request) -> HttpResponse:
+        response = HttpResponse(importing.template_csv(), content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = 'attachment; filename="hafsa-products-template.csv"'
+        return response
+
+
+class ProductImportView(StaffAPIView):
+    """Load products, sizes, prices and stock from a CSV file. Check first with dry_run."""
+
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(
+        request={"multipart/form-data": serializers.ProductImportInputSerializer},
+        responses={200: serializers.ProductImportResultSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        serializer = serializers.ProductImportInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        result = importing.run_import(
+            content=data["file"].read(), actor=request.user, dry_run=data["dry_run"]
+        )
+        if result["saved"]:
+            audit.annotate(
+                request,
+                f"Imported {result['products']} products from a file ({result['sizes']} sizes)",
+            )
+        return Response(result)
+
+
+class ProductPhotoMatchView(StaffAPIView):
+    """Attach many photos at once. A photo named NP-885.jpg goes to product NP-885."""
+
+    parser_classes = [MultiPartParser]
+
+    @extend_schema(
+        request={"multipart/form-data": OpenApiTypes.OBJECT},
+        responses={200: serializers.PhotoMatchResultSerializer},
+    )
+    def post(self, request: Request) -> Response:
+        files = request.FILES.getlist("images")
+        if not files:
+            raise InvalidCatalogDataError("Choose at least one photo.")
+        if len(files) > 100:
+            raise InvalidCatalogDataError("Send at most 100 photos at a time.")
+        result = importing.attach_photos(files=files)
+        audit.annotate(request, f"Attached {result['attached']} photos by product code")
+        return Response(result)
