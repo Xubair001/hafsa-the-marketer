@@ -50,7 +50,8 @@ class RegisterView(APIView):
     def post(self, request: Request) -> Response:
         serializer = RegisterInputSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        user = services.register_user(**serializer.validated_data)
+        details = {k: v for k, v in serializer.validated_data.items() if k != "website"}
+        user = services.register_user(**details)
         sign_in(request, user)
         return Response(UserOutputSerializer(user).data, status=status.HTTP_201_CREATED)
 

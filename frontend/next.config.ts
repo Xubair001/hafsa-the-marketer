@@ -27,6 +27,20 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  // Standard hardening for every page: no MIME guessing, no framing by other sites, minimal referrer,
+  // and no access to camera, microphone or location. HSTS only where the site is served over HTTPS.
+  async headers() {
+    const security = [
+      { key: "X-Content-Type-Options", value: "nosniff" },
+      { key: "X-Frame-Options", value: "DENY" },
+      { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+      { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(self)" },
+      ...(process.env.NODE_ENV === "production" && !isPreview
+        ? [{ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" }]
+        : []),
+    ];
+    return [{ source: "/:path*", headers: security }];
+  },
   // Browser calls to /api go through the website's own origin so login cookies stay first-party.
   async rewrites() {
     // The trailing slash is part of the pattern so it survives the proxy hop (Django requires it).

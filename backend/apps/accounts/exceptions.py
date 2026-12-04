@@ -1,3 +1,5 @@
+from rest_framework import status
+
 from apps.core.exceptions import ConflictError, DomainError
 
 
@@ -11,3 +13,8 @@ class InvalidCredentialsError(DomainError):
 
 class TeamChangeNotAllowedError(DomainError):
     default_code = "team_change_not_allowed"
+
+
+class TooManyLoginAttemptsError(DomainError):
+    default_code = "too_many_attempts"
+    http_status = status.HTTP_429_TOO_MANY_REQUESTS

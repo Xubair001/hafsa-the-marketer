@@ -3,7 +3,7 @@ import { apiPatch, apiPost } from "@/lib/api-browser";
 import type { User } from "../types";
 
 export type LoginInput = { email: string; password: string };
-export type RegisterInput = { email: string; password: string; full_name?: string };
+export type RegisterInput = { email: string; password: string; full_name?: string; website?: string };
 
 export async function login(input: LoginInput): Promise<User> {
   return apiPost<User>("/auth/login/", input);

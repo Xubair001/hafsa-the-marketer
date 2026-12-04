@@ -60,7 +60,7 @@ export function AuthForm({ mode }: AuthFormProps) {
       const user =
         mode === "login"
           ? await login({ email, password })
-          : await register({ email, password, full_name: fullName || undefined });
+          : await register({ email, password, full_name: fullName || undefined, website: String(form.get("website") ?? "") });
       resetWishlist();
       // Where they were heading, or home base: staff open the admin dashboard, customers their account.
       router.push(next ? safeRedirectPath(next) : user.is_staff ? "/admin" : "/account");
@@ -88,6 +88,15 @@ export function AuthForm({ mode }: AuthFormProps) {
         <p role="alert" className="border border-danger/40 bg-danger/5 px-4 py-3 text-sm text-danger">
           {formError}
         </p>
+      )}
+      {mode === "register" && (
+        // Real visitors never see or fill this. Bots that fill every field give themselves away.
+        <div aria-hidden className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+          <label>
+            Leave this empty
+            <input name="website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
       )}
       {mode === "register" && (
         <TextField

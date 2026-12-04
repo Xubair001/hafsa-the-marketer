@@ -1,6 +1,7 @@
 """Write use cases for the accounts domain. Views call these; they own the transactions."""
 
 from django.contrib.auth import authenticate
+from django.core.cache import cache
 from django.db import IntegrityError, transaction
 
 from apps.core.exceptions import NotFoundError
@@ -10,6 +11,7 @@ from .exceptions import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
     TeamChangeNotAllowedError,
+    TooManyLoginAttemptsError,
 )
 from .models import Address, User
 from .models.user import StaffRole
@@ -32,11 +34,33 @@ def register_user(
         ) from error
 
 
+MAX_FAILED_LOGINS = 5
+LOGIN_LOCK_SECONDS = 15 * 60
+
+
+def _failures_key(email: str) -> str:
+    return f"login-failures:{email.strip().lower()}"
+
+
 def verify_credentials(*, email: str, password: str) -> User:
-    """Return the active user for valid credentials, otherwise raise InvalidCredentialsError."""
+    """Return the active user for valid credentials, otherwise raise InvalidCredentialsError.
+
+    After five wrong passwords for one email, further tries are refused for 15 minutes, even if
+    the next one is right. That makes guessing a password from one or many machines impractical.
+    """
+    key = _failures_key(email)
+    if cache.get(key, 0) >= MAX_FAILED_LOGINS:
+        raise TooManyLoginAttemptsError(
+            "Too many failed attempts. Please wait 15 minutes, or reset your password."
+        )
     user = authenticate(username=email.lower(), password=password)
     if user is None or not user.is_active:
+        try:
+            cache.incr(key)
+        except ValueError:  # first failure: start the counter and its 15-minute window
+            cache.set(key, 1, LOGIN_LOCK_SECONDS)
         raise InvalidCredentialsError("Email or password is incorrect.")
+    cache.delete(key)
     return user
 
 

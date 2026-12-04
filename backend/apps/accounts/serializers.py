@@ -14,6 +14,15 @@ class RegisterInputSerializer(serializers.Serializer):
     phone_number = serializers.CharField(
         max_length=16, required=False, allow_null=True, validators=[phone_number_validator]
     )
+    # Hidden field real visitors never see. Bots that fill every field give themselves away.
+    website = serializers.CharField(
+        required=False, allow_blank=True, max_length=200, write_only=True
+    )
+
+    def validate_website(self, value: str) -> str:
+        if value:
+            raise serializers.ValidationError("We could not create this account.")
+        return value
 
     def validate_password(self, value: str) -> str:
         validate_password(value)
