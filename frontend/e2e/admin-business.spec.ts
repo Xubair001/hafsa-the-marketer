@@ -178,8 +178,8 @@ test.describe("redirects", () => {
     await page.getByText("+ Add a redirect").click();
     const form = page.getByRole("form", { name: "Add a redirect" });
     await expect(async () => {
-      await form.getByLabel("Old address").fill(old);
-      await form.getByLabel("New address").fill("/pages/about");
+      await form.getByLabel("Old address", { exact: true }).fill(old);
+      await form.getByLabel("New address", { exact: true }).fill("/pages/about");
       await form.getByRole("button", { name: "Add redirect" }).click();
       await expect(form.getByRole("status")).toContainText("Saved", { timeout: 3000 });
     }).toPass({ timeout: 20_000 });

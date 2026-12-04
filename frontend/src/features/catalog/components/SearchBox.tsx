@@ -24,6 +24,7 @@ export function SearchBox({ initial }: { initial: string }) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(-1);
   const latest = useRef(0);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const query = text.trim();
@@ -36,6 +37,7 @@ export function SearchBox({ initial }: { initial: string }) {
       apiGet<Suggestions>(`/products/suggest/?q=${encodeURIComponent(query)}`)
         .then((found) => {
           if (ticket !== latest.current) return; // a newer search has started
+          if (document.activeElement !== inputRef.current) return; // the shopper already moved on
           setChoices([
             ...found.categories.map((category) => ({ href: `/collections/${category.slug}`, label: category.name, detail: "Collection" })),
             ...found.products.map((product) => ({
@@ -58,6 +60,7 @@ export function SearchBox({ initial }: { initial: string }) {
   function submit(event: FormEvent) {
     event.preventDefault();
     setOpen(false);
+    latest.current += 1; // ignore suggestions still on their way
     const query = text.trim();
     if (active >= 0 && shown[active]) router.push(shown[active].href);
     else if (query) router.push(`/search?q=${encodeURIComponent(query)}`);
@@ -80,6 +83,7 @@ export function SearchBox({ initial }: { initial: string }) {
       <label htmlFor="search-input" className="sr-only">Search the shop</label>
       <input
         id="search-input"
+        ref={inputRef}
         name="q"
         type="search"
         value={text}
