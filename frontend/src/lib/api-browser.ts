@@ -52,7 +52,7 @@ async function toRequestError(response: Response): Promise<ApiRequestError> {
   );
 }
 
-type Method = "GET" | "POST" | "PATCH" | "DELETE";
+type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /** Calls the API from the browser. Writes carry Django's CSRF token. Resolves with the parsed body. */
 export async function apiRequest<T>(method: Method, path: string, body?: unknown): Promise<T> {

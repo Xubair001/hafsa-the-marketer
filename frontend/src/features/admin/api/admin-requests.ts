@@ -2,12 +2,13 @@ import {
   apiDelete,
   apiPatch,
   apiPost,
+  apiRequest,
   apiUpload,
   ensureCsrfHeaders,
   throwIfFailed,
 } from "@/lib/api-browser";
 
-import type { AdminCategory, AdminCoupon, AdminProductDetail, AdminShippingRule } from "../types";
+import type { AdminBanner, AdminCategory, AdminPageContent, AdminCoupon, AdminProductDetail, AdminShippingRule } from "../types";
 
 export type ProductPayload = {
   code: string;
@@ -74,7 +75,7 @@ export function saveCategory(id: number | null, values: Record<string, string | 
     : apiUploadPatch<AdminCategory>(`/admin/categories/${id}/`, form);
 }
 
-async function apiUploadPatch<T>(path: string, form: FormData): Promise<T> {
+export async function apiUploadPatch<T>(path: string, form: FormData): Promise<T> {
   const response = await fetch(`/api/v1${path}`, {
     method: "PATCH",
     credentials: "same-origin",
@@ -159,3 +160,21 @@ export const addTeamMember = (payload: { email: string; full_name: string; role:
 
 export const updateTeamMember = (id: number, payload: { role?: string; is_active?: boolean }) =>
   apiPatch<unknown>(`/admin/team/${id}/`, payload);
+
+export function saveBanner(id: number | null, values: Record<string, string | boolean | File | null>) {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(values)) {
+    if (value === null) continue;
+    form.append(key, value instanceof File ? value : String(value));
+  }
+  return id === null
+    ? apiUpload<AdminBanner>("/admin/banners/", form)
+    : apiUploadPatch<AdminBanner>(`/admin/banners/${id}/`, form);
+}
+
+export const deleteBanner = (id: number) => apiDelete<void>(`/admin/banners/${id}/`);
+
+export const savePageContent = (slug: string, payload: { title: string; description: string; body: string }) =>
+  apiRequest<AdminPageContent>("PUT", `/admin/site-pages/${slug}/`, payload);
+
+export const revertPageContent = (slug: string) => apiDelete<void>(`/admin/site-pages/${slug}/`);

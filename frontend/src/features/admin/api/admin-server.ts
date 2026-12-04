@@ -4,6 +4,9 @@ import { fetchAsVisitor } from "@/lib/api-visitor";
 
 import type {
   AdminAuditEntry,
+  AdminBanner,
+  AdminEditablePage,
+  AdminPageContent,
   AdminCategory,
   AdminTeamMember,
   AdminCoupon,
@@ -78,3 +81,11 @@ export const getAdminTeam = () => getOrNotFound<AdminTeamMember[]>("/admin/team/
 
 export const getAdminAudit = (query: Query) =>
   getOrNotFound<Paginated<AdminAuditEntry>>(withQuery("/admin/audit/", query));
+
+export const getAdminBanners = () => getOrNotFound<AdminBanner[]>("/admin/banners/");
+
+export const getAdminEditablePages = () => getOrNotFound<AdminEditablePage[]>("/admin/site-pages/");
+
+/** The owner's saved wording for a page, or null if they have not changed it yet. */
+export const getAdminPageContent = (slug: string) =>
+  fetchAsVisitor<AdminPageContent>(`/admin/site-pages/${slug}/`);

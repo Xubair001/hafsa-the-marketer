@@ -253,3 +253,20 @@ export type AdminAuditEntry = {
   path: string;
   object_id: string;
 };
+
+export type AdminBanner = {
+  id: number;
+  placement: "hero" | "promo";
+  eyebrow: string;
+  heading: string;
+  text: string;
+  button_label: string;
+  button_url: string;
+  image: string | null;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type AdminEditablePage = { slug: string; default_title: string; customised: boolean };
+
+export type AdminPageContent = { slug: string; title: string; description: string; body: string; updated_at: string };

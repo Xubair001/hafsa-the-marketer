@@ -4,6 +4,8 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { STORE_INFO } from "@/lib/store-info";
 
+import { getPageOverride } from "../api/get-page-override";
+import { parseBody } from "../parse-body";
 import { findContentPage } from "../pages";
 import { ContactDetails } from "./ContactDetails";
 import { ContactForm } from "./ContactForm";
@@ -11,18 +13,25 @@ import { ContentArticle } from "./ContentArticle";
 import { FaqList } from "./FaqList";
 
 /** The page title and description, for the route file's `metadata` export. */
-export function contentMetadata(slug: string): Metadata {
+export async function contentMetadata(slug: string): Promise<Metadata> {
   const page = findContentPage(slug);
-  return page ? { title: page.title, description: page.description } : { title: "Page not found" };
+  if (!page) return { title: "Page not found" };
+  const override = await getPageOverride(slug);
+  return { title: override?.title ?? page.title, description: override?.description ?? page.description };
 }
 
 /**
- * One information page (About, Shipping, FAQs, ...). Each has its own plain route file, so every
- * page is built once at build time: no runtime lookups, and any other address is a real 404.
+ * One information page (About, Shipping, FAQs, ...). Each has its own plain route file, so any
+ * other address is a real 404. The owner's edits are cached and refreshed when they save.
  */
-export function ContentPageView({ slug }: { slug: string }) {
-  const page = findContentPage(slug);
-  if (!page) notFound();
+export async function ContentPageView({ slug }: { slug: string }) {
+  const builtIn = findContentPage(slug);
+  if (!builtIn) notFound();
+  // The owner may have rewritten the page; if so their wording replaces the built-in text.
+  const override = builtIn.kind ? null : await getPageOverride(slug);
+  const page = override
+    ? { ...builtIn, title: override.title, description: override.description, blocks: parseBody(override.body) }
+    : builtIn;
 
   const hasDetails = Object.values(STORE_INFO).some(Boolean);
   const isWide = page.kind === "contact" && hasDetails;
