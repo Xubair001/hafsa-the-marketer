@@ -1,6 +1,6 @@
 from django.db.models import Q, QuerySet
 
-from .models import Banner, ContactMessage, PageContent
+from .models import Banner, ContactMessage, PageContent, Redirect
 
 
 def list_messages(*, state: str = "", search: str = "") -> QuerySet[ContactMessage]:
@@ -42,3 +42,15 @@ def get_page(*, slug: str) -> PageContent | None:
 
 def list_pages() -> QuerySet[PageContent]:
     return PageContent.objects.all()
+
+
+def find_redirect(*, path: str) -> Redirect | None:
+    return Redirect.objects.filter(from_path=path.rstrip("/") or "/").first()
+
+
+def list_redirects() -> QuerySet[Redirect]:
+    return Redirect.objects.all()
+
+
+def get_redirect(*, redirect_id: int) -> Redirect | None:
+    return Redirect.objects.filter(pk=redirect_id).first()

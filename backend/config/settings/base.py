@@ -36,6 +36,7 @@ INSTALLED_APPS = [
     "django_filters",
     "corsheaders",
     # Local apps
+    "django.contrib.postgres",
     "apps.core",
     "apps.accounts",
     "apps.catalog",
@@ -136,6 +137,8 @@ REST_FRAMEWORK = {
         "contact": "5/min",
         # Public look-ups that take an order number and email, or an email for restock alerts.
         "lookup": "10/min",
+        # Suggestions while typing in the search box: one request per pause in typing.
+        "suggest": "90/min",
     },
     # How many reverse proxies sit in front of Django (for example Cloudflare + a load balancer).
     # Needed so rate limits see each customer's real address instead of the proxy's.

@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from django.db.models import Count, Max, Min, Prefetch, Q, QuerySet
 
+from . import search as product_search
 from .enums import ProductStatus, VariantSize
 from .models import Category, Product, ProductImage, ProductVariant
 
@@ -86,20 +87,17 @@ def get_category_with_descendant_ids(*, slug: str) -> list[int]:
     return found
 
 
-MAX_SEARCH_TERMS = 8
-
-
 def search_products(queryset: QuerySet, text: str) -> QuerySet:
-    """Every word must match somewhere: name, code, description, fabric or category."""
-    for term in text.split()[:MAX_SEARCH_TERMS]:
-        queryset = queryset.filter(
-            Q(name__icontains=term)
-            | Q(code__icontains=term)
-            | Q(description__icontains=term)
-            | Q(fabric__icontains=term)
-            | Q(category__name__icontains=term)
-        )
-    return queryset
+    """Kept here so callers have one place to import search from; the rules live in search.py."""
+    return product_search.search_products(queryset, text)
+
+
+def suggest_categories(text: str, limit: int = 3) -> list[Category]:
+    """Active categories whose name contains the typed word or one of its synonyms."""
+    query = Q()
+    for word in product_search.expand_term(text.split()[0] if text.split() else ""):
+        query |= Q(name__icontains=word)
+    return list(Category.objects.filter(query, is_active=True)[:limit]) if query else []
 
 
 def get_filter_facets(*, category_slug: str | None = None, search: str = "") -> dict:

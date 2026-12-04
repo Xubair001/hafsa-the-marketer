@@ -15,4 +15,8 @@ urlpatterns = [
     path(
         "site-pages/<slug:slug>/", views.EditablePageDetailView.as_view(), name="site-page-detail"
     ),
+    path("redirects/", views.RedirectListCreateView.as_view(), name="redirect-list"),
+    path(
+        "redirects/<int:redirect_id>/", views.RedirectDetailView.as_view(), name="redirect-detail"
+    ),
 ]

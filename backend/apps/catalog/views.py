@@ -53,6 +53,29 @@ class ProductFacetsView(APIView):
         return Response(selectors.get_filter_facets(category_slug=category, search=search))
 
 
+class ProductSuggestView(APIView):
+    """A few matching products and categories while the shopper is still typing."""
+
+    permission_classes = [AllowAny]
+    throttle_scope = "suggest"
+
+    @extend_schema(responses={200: dict})
+    def get(self, request: Request) -> Response:
+        text = request.query_params.get("q", "").strip()[:60]
+        if len(text) < 2:
+            return Response({"products": [], "categories": []})
+        products = selectors.search_products(selectors.list_active_products(), text)[:6]
+        categories = selectors.suggest_categories(text)
+        return Response(
+            {
+                "products": ProductListSerializer(
+                    products, many=True, context={"request": request}
+                ).data,
+                "categories": [{"name": c.name, "slug": c.slug} for c in categories],
+            }
+        )
+
+
 class CategoryTreeView(APIView):
     permission_classes = [AllowAny]
 

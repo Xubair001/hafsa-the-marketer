@@ -5,8 +5,8 @@ from django.utils import timezone
 
 from apps.core.revalidation import request_storefront_refresh
 
-from .exceptions import MessageNotFoundError
-from .models import Banner, ContactMessage, PageContent
+from .exceptions import InvalidRedirectError, MessageNotFoundError
+from .models import Banner, ContactMessage, PageContent, Redirect
 from .tasks import notify_staff_of_message
 
 
@@ -73,3 +73,46 @@ def revert_page(*, slug: str) -> None:
     """Go back to the built-in wording."""
     PageContent.objects.filter(slug=slug).delete()
     request_storefront_refresh([f"page:{slug}"])
+
+
+def _clean_path(value: str) -> str:
+    path = value.strip()
+    if "?" in path or "#" in path:
+        path = path.split("?")[0].split("#")[0]
+    if len(path) > 1:
+        path = path.rstrip("/")
+    return path
+
+
+def save_redirect(*, from_path: str, to_path: str, is_permanent: bool = True) -> Redirect:
+    """Add or update a redirect. Only addresses inside this website are allowed as the start."""
+    start, end = _clean_path(from_path), to_path.strip()
+    if not start.startswith("/") or start.startswith("//"):
+        raise InvalidRedirectError(
+            "The old address must start with a single /, like /products/old-name."
+        )
+    if not (
+        end.startswith("/") and not end.startswith("//") or end.startswith(("https://", "http://"))
+    ):
+        raise InvalidRedirectError("The new address must start with / or https://")
+    if _clean_path(end) == start:
+        raise InvalidRedirectError("The old and new address are the same.")
+    # Avoid a loop: a redirect whose target already redirects back here.
+    if Redirect.objects.filter(from_path=_clean_path(end), to_path=start).exists():
+        raise InvalidRedirectError("That would send visitors round in a circle.")
+    redirect, _ = Redirect.objects.update_or_create(
+        from_path=start, defaults={"to_path": end, "is_permanent": is_permanent}
+    )
+    request_storefront_refresh(["redirects"])
+    return redirect
+
+
+def delete_redirect(*, redirect: Redirect) -> None:
+    redirect.delete()
+    request_storefront_refresh(["redirects"])
+
+
+def free_path(*, path: str) -> None:
+    """A path that is live again must stop redirecting somewhere else."""
+    if Redirect.objects.filter(from_path=path).delete()[0]:
+        request_storefront_refresh(["redirects"])

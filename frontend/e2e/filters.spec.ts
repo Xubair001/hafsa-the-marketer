@@ -171,13 +171,40 @@ test.describe("search", () => {
   test("searching by name finds the piece and says what was searched", async ({ page }) => {
     await page.goto("/search");
 
-    await page.getByRole("searchbox", { name: "Search the shop" }).fill("sunset frock");
+    await page.getByRole("combobox", { name: "Search the shop" }).fill("sunset frock");
     await page.getByRole("button", { name: "Search" }).click();
 
     await expect(page).toHaveURL(/q=sunset\+frock|q=sunset%20frock/);
     await expect(page.getByRole("heading", { level: 1, name: "Results for “sunset frock”" })).toBeVisible();
     await expect(page.getByRole("link", { name: /Sunset Frock/ })).toBeVisible();
     await expect(page.getByRole("link", { name: "Remove filter: Search: “sunset frock”" })).toBeVisible();
+  });
+
+  test("another spelling of a word finds the same pieces", async ({ page }) => {
+    await page.goto("/search?q=lehenga");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Results for “lehenga”" })).toBeVisible();
+    await expect(page.locator("article").first()).toBeVisible();
+  });
+
+  test("a small typo still finds the piece", async ({ page }) => {
+    await page.goto("/search?q=sunsat%20frock");
+
+    await expect(page.getByRole("link", { name: /Sunset Frock/ }).first()).toBeVisible();
+  });
+
+  test("suggestions appear while typing and lead straight to the piece", async ({ page }) => {
+    await page.goto("/search");
+    const box = page.getByRole("combobox", { name: "Search the shop" });
+
+    await expect(async () => {
+      await box.fill("");
+      await box.pressSequentially("sunset", { delay: 30 });
+      await expect(page.getByRole("option", { name: /Sunset Frock/ })).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 20_000 });
+    await page.getByRole("option", { name: /Sunset Frock/ }).click();
+
+    await expect(page).toHaveURL(/\/products\/np-900$/);
   });
 
   test("search matches a product code, and only that product", async ({ page }) => {

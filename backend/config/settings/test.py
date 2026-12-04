@@ -16,6 +16,7 @@ REST_FRAMEWORK = {
         "checkout": "100000/min",
         "contact": "100000/min",
         "lookup": "100000/min",
+        "suggest": "100000/min",
     },
 }
 

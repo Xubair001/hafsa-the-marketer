@@ -133,6 +133,11 @@ def update_product(*, product: Product, **fields) -> Product:
     _save_or_conflict(product, what="A product with that code or address")
     if previous_slug != product.slug:
         request_storefront_refresh([f"product:{previous_slug}"])
+        # Links people already shared, and search results, keep working after a rename.
+        from apps.content.services import free_path, save_redirect
+
+        free_path(path=f"/products/{product.slug}")
+        save_redirect(from_path=f"/products/{previous_slug}", to_path=f"/products/{product.slug}")
     return product
 
 

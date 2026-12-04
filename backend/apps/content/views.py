@@ -11,6 +11,7 @@ from .serializers import (
     BannerSerializer,
     ContactInputSerializer,
     PageContentSerializer,
+    RedirectLookupSerializer,
 )
 
 
@@ -56,3 +57,18 @@ class PageContentView(APIView):
         if page is None:
             raise Http404
         return Response(PageContentSerializer(page).data)
+
+
+class RedirectLookupView(APIView):
+    """Where an old address should send the visitor, if the owner has set one up."""
+
+    permission_classes = [AllowAny]
+    throttle_scope = "suggest"
+
+    @extend_schema(responses={200: RedirectLookupSerializer})
+    def get(self, request: Request) -> Response:
+        path = request.query_params.get("path", "")[:300]
+        redirect = selectors.find_redirect(path=path)
+        if redirect is None:
+            raise Http404
+        return Response({"to_path": redirect.to_path, "is_permanent": redirect.is_permanent})

@@ -2,7 +2,7 @@ from rest_framework import serializers
 
 from apps.accounts.models.user import phone_number_validator
 
-from .models import Banner, ContactMessage, PageContent
+from .models import Banner, ContactMessage, PageContent, Redirect
 from .site_pages import EDITABLE_PAGES
 
 
@@ -121,3 +121,21 @@ def editable_page_rows(customised_slugs: set[str]) -> list[dict]:
         {"slug": slug, "default_title": title, "customised": slug in customised_slugs}
         for slug, title in EDITABLE_PAGES.items()
     ]
+
+
+class RedirectSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Redirect
+        fields = ("id", "from_path", "to_path", "is_permanent", "created_at")
+        read_only_fields = fields
+
+
+class RedirectInputSerializer(serializers.Serializer):
+    from_path = serializers.CharField(max_length=300)
+    to_path = serializers.CharField(max_length=300)
+    is_permanent = serializers.BooleanField(required=False, default=True)
+
+
+class RedirectLookupSerializer(serializers.Serializer):
+    to_path = serializers.CharField()
+    is_permanent = serializers.BooleanField()

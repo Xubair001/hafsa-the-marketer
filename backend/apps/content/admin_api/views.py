@@ -16,6 +16,8 @@ from ..serializers import (
     EditablePageSerializer,
     PageContentInputSerializer,
     PageContentSerializer,
+    RedirectInputSerializer,
+    RedirectSerializer,
     ResolveInputSerializer,
     editable_page_rows,
 )
@@ -145,4 +147,35 @@ class EditablePageDetailView(APIView):
         if slug not in EDITABLE_PAGES:
             raise Http404
         services.revert_page(slug=slug)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class RedirectListCreateView(APIView):
+    permission_classes = [IsStaffUser]
+    min_write_role = "manager"
+
+    @extend_schema(responses={200: RedirectSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        paginator = StandardPagination()
+        page = paginator.paginate_queryset(selectors.list_redirects(), request, view=self)
+        return paginator.get_paginated_response(RedirectSerializer(page, many=True).data)
+
+    @extend_schema(request=RedirectInputSerializer, responses={201: RedirectSerializer})
+    def post(self, request: Request) -> Response:
+        serializer = RedirectInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        redirect = services.save_redirect(**serializer.validated_data)
+        return Response(RedirectSerializer(redirect).data, status=status.HTTP_201_CREATED)
+
+
+class RedirectDetailView(APIView):
+    permission_classes = [IsStaffUser]
+    min_write_role = "manager"
+
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, redirect_id: int) -> Response:
+        redirect = selectors.get_redirect(redirect_id=redirect_id)
+        if redirect is None:
+            raise Http404
+        services.delete_redirect(redirect=redirect)
         return Response(status=status.HTTP_204_NO_CONTENT)
