@@ -4,6 +4,7 @@ import { fetchAsVisitor } from "@/lib/api-visitor";
 
 import type {
   AdminAuditEntry,
+  AdminRedirect,
   AdminBanner,
   AdminEditablePage,
   AdminPageContent,
@@ -87,5 +88,14 @@ export const getAdminBanners = () => getOrNotFound<AdminBanner[]>("/admin/banner
 export const getAdminEditablePages = () => getOrNotFound<AdminEditablePage[]>("/admin/site-pages/");
 
 /** The owner's saved wording for a page, or null if they have not changed it yet. */
-export const getAdminPageContent = (slug: string) =>
-  fetchAsVisitor<AdminPageContent>(`/admin/site-pages/${slug}/`);
+export async function getAdminPageContent(slug: string): Promise<AdminPageContent | null> {
+  try {
+    return await fetchAsVisitor<AdminPageContent>(`/admin/site-pages/${slug}/`);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes("(404)")) return null; // not customised yet
+    throw error;
+  }
+}
+
+export const getAdminRedirects = (query: Query) =>
+  getOrNotFound<Paginated<AdminRedirect>>(withQuery("/admin/redirects/", query));

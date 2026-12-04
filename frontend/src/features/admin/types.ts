@@ -270,3 +270,5 @@ export type AdminBanner = {
 export type AdminEditablePage = { slug: string; default_title: string; customised: boolean };
 
 export type AdminPageContent = { slug: string; title: string; description: string; body: string; updated_at: string };
+
+export type AdminRedirect = { id: number; from_path: string; to_path: string; is_permanent: boolean; created_at: string };

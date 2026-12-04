@@ -8,6 +8,7 @@ import { Button, Chip } from "@/components/ui/Button";
 import { WishlistButton } from "@/features/wishlist/components/WishlistButton";
 import { addToCart } from "@/features/cart/api/cart-requests";
 import { ApiRequestError } from "@/lib/api-browser";
+import { trackAddToCart } from "@/lib/analytics";
 import { formatPrice } from "@/lib/format-price";
 
 import type { ProductVariant } from "../types";
@@ -39,6 +40,7 @@ export function PurchasePanel({ variants, productId, productName }: PurchasePane
     setFeedback(undefined);
     try {
       await addToCart(selected.id, 1);
+      trackAddToCart({ id: selected.sku, name: productName, priceMinor: selected.price_minor, quantity: 1 });
       setFeedback({ kind: "success", message: "Added to your bag." });
     } catch (error) {
       if (error instanceof ApiRequestError && (error.status === 401 || error.status === 403)) {

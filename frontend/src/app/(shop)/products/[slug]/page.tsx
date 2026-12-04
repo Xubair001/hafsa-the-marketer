@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { POLICY } from "@/features/content/store-policy";
+import { TrackView } from "@/components/analytics/TrackView";
 import { getProduct } from "@/features/catalog/api/get-product";
 import { ProductGallery } from "@/features/catalog/components/ProductGallery";
 import { RelatedProducts } from "@/features/catalog/components/RelatedProducts";
@@ -56,6 +57,7 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
         <div className="lg:sticky lg:top-40 lg:self-start">
           <p className="mb-2 text-xs uppercase tracking-[0.25em] text-accent-strong">{product.code}</p>
           <h1 className="mb-6 text-4xl sm:text-5xl">{product.name}</h1>
+          <TrackView id={product.code} name={product.name} priceMinor={product.variants[0]?.price_minor ?? 0} />
           <PurchasePanel variants={product.variants} productId={product.public_id} productName={product.name} />
 
           <div className="mt-10 divide-y divide-line border-y border-line">

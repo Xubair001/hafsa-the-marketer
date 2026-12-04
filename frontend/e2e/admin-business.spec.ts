@@ -36,6 +36,8 @@ test.describe("team and activity", () => {
     await page.context().clearCookies();
     await signInAs(page, email);
     await expect(page).toHaveURL(/\/admin$/);
+    const menuButton = page.getByRole("button", { name: "Open menu" });
+    if (await menuButton.isVisible()) await menuButton.click(); // on a phone the menu hides behind a button
     const menu = page.getByRole("navigation", { name: "Admin" });
     await expect(menu.getByRole("link", { name: "Orders" })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Team" })).toHaveCount(0);
@@ -140,7 +142,7 @@ test.describe("importing a catalogue", () => {
 
     await page.goto(`/admin/products?q=${code}`);
     await expect(page.getByText("Imported Frock")).toBeVisible();
-    await expect(page.getByText("Draft", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText(/^draft$/i).first()).toBeVisible();
   });
 
   test("a file with a mistake saves nothing and names the row", async ({ page }) => {

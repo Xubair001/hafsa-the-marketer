@@ -27,3 +27,4 @@ export const HistoryIcon = (p: IconProps) => <Icon {...p}><path d="M4 12a8 8 0 1
 export const ImageIcon = (p: IconProps) => <Icon {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-8 8" /></Icon>;
 export const FileTextIcon = (p: IconProps) => <Icon {...p}><path d="M6 3h9l4 4v14H6V3Z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></Icon>;
 export const UploadIcon = (p: IconProps) => <Icon {...p}><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4" /></Icon>;
+export const LinkIcon = (p: IconProps) => <Icon {...p}><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1" /><path d="M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 11 18.7l1-1" /></Icon>;

@@ -206,3 +206,8 @@ export function importPhotos(files: File[]) {
   for (const file of files) form.append("images", file);
   return apiUpload<PhotoMatchResult>("/admin/products/import/photos/", form);
 }
+
+export const addRedirect = (payload: { from_path: string; to_path: string; is_permanent: boolean }) =>
+  apiPost<unknown>("/admin/redirects/", payload);
+
+export const deleteRedirect = (id: number) => apiDelete<void>(`/admin/redirects/${id}/`);

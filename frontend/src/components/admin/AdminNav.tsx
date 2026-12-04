@@ -9,6 +9,7 @@ import {
   BoxesIcon,
   FileTextIcon,
   HistoryIcon,
+  LinkIcon,
   ImageIcon,
   ShieldIcon,
   UploadIcon,
@@ -63,6 +64,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     items: [
       { href: "/admin/banners", label: "Home banners", icon: ImageIcon, minRole: "manager" },
       { href: "/admin/pages", label: "Pages", icon: FileTextIcon, minRole: "manager" },
+      { href: "/admin/redirects", label: "Redirects", icon: LinkIcon, minRole: "manager" },
       { href: "/admin/coupons", label: "Coupons", icon: TicketIcon, minRole: "manager" },
       { href: "/admin/shipping", label: "Shipping", icon: TruckIcon, minRole: "manager" },
       { href: "/admin/messages", label: "Messages", icon: MailIcon, badge: "messages" },

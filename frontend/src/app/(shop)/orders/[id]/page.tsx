@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { ButtonLink } from "@/components/ui/Button";
+import { TrackPurchase } from "@/components/analytics/TrackPurchase";
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getCurrentUser } from "@/features/auth/api/get-session";
@@ -33,6 +34,12 @@ async function OrderContent({ params }: Pick<PageProps<"/orders/[id]">, "params"
 
   return (
     <>
+      <TrackPurchase
+        number={order.number}
+        totalMinor={order.total_minor}
+        createdAt={order.created_at}
+        items={order.items.map((item) => ({ id: `${item.product_code}-${item.size}`, name: item.product_name, price: item.unit_price_minor / 100, quantity: item.quantity }))}
+      />
       <header className="mb-10 text-center">
         <p className="mb-3 text-xs uppercase tracking-[0.3em] text-success">Thank you</p>
         <h1 className="text-4xl sm:text-5xl">{order.status === "pending" ? "Your order is received" : `Order ${order.status_label.toLowerCase()}`}</h1>

@@ -2,6 +2,7 @@ import Image from "next/image";
 import { Suspense } from "react";
 
 import { ButtonLink } from "@/components/ui/Button";
+import { SiteJsonLd } from "@/components/SiteJsonLd";
 import { Container } from "@/components/ui/Container";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { getCategoryTree } from "@/features/catalog/api/get-category-tree";
@@ -16,6 +17,7 @@ import { ProductGridSkeleton } from "@/features/catalog/components/ProductGridSk
 export default function HomePage() {
   return (
     <>
+      <SiteJsonLd />
       <Suspense fallback={<HeroView />}>
         <Hero />
       </Suspense>

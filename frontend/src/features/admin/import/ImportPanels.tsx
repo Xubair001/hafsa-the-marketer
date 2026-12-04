@@ -42,7 +42,8 @@ export function ProductFileImport() {
     <form className={`${CARD} space-y-4`} aria-label="Import products from a file" onSubmit={(event) => run(event, false)}>
       <h2 className="text-xl">1. Products, prices and stock</h2>
       <p className="text-sm text-muted">
-        One row for each size of each product. <a href="/api/v1/admin/products/import/template/" className="border-b border-accent text-ink">Download the template</a>,
+        One row for each size of each product. {/* A file download from the API, not a page: a plain link is right. */}
+        <a href="/api/v1/admin/products/import/template/" download className="border-b border-accent text-ink">Download the template</a>,
         fill it in your spreadsheet, save it as CSV, then check it here. Stock is the number you have on the shelf now.
         New products arrive as drafts so nothing half-finished appears in the shop.
       </p>
