@@ -169,3 +169,29 @@ test("the owner can add a manager through the API", async ({ page }) => {
   });
   expect(team.staff_role).toBe("manager");
 });
+
+test.describe("redirects", () => {
+  test("an old address sent to a new one takes visitors there, and an unknown address is still a 404", async ({ page }) => {
+    const old = `/old-${randomUUID().slice(0, 8)}`;
+    await signInAsAdmin(page, "/admin/redirects");
+
+    await page.getByText("+ Add a redirect").click();
+    const form = page.getByRole("form", { name: "Add a redirect" });
+    await expect(async () => {
+      await form.getByLabel("Old address").fill(old);
+      await form.getByLabel("New address").fill("/pages/about");
+      await form.getByRole("button", { name: "Add redirect" }).click();
+      await expect(form.getByRole("status")).toContainText("Saved", { timeout: 3000 });
+    }).toPass({ timeout: 20_000 });
+
+    await page.goto(old);
+    await expect(page).toHaveURL(/\/pages\/about$/);
+
+    await page.goto(`/definitely-not-here-${randomUUID().slice(0, 6)}`);
+    await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+
+    await page.goto("/admin/redirects");
+    await page.getByRole("button", { name: `Remove redirect from ${old}` }).click();
+    await expect(page.getByText(old)).toHaveCount(0);
+  });
+});

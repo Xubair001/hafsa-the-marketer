@@ -84,4 +84,25 @@ test.describe("authentication", () => {
     await expect(page.locator("form").getByRole("alert")).toContainText("already exists");
     await expect(page).toHaveURL(/\/register$/);
   });
+
+  test("five wrong passwords lock sign-in for a while, even for the right password", async ({ page, context }) => {
+    const email = uniqueEmail();
+    await register(page, email);
+    await expect(page).toHaveURL(/\/account$/);
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await context.clearCookies();
+
+    // Someone who is not signed in needs no CSRF token to try a password.
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const tried = await page.request.post("/api/v1/auth/login/", { data: { email, password: "wrong-password" } });
+      expect(tried.status()).toBe(400);
+    }
+
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(PASSWORD);
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.locator("form").getByRole("alert")).toContainText("Too many failed attempts");
+    await expect(page).toHaveURL(/\/login/);
+  });
 });

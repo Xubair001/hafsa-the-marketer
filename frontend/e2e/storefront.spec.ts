@@ -36,4 +36,14 @@ test.describe("storefront", () => {
     expect(response.ok()).toBeTruthy();
     expect(await response.json()).toMatchObject({ status: "ok" });
   });
+
+  test("pages carry the standard security headers", async ({ request }) => {
+    const response = await request.get("/");
+
+    const headers = response.headers();
+    expect(headers["x-content-type-options"]).toBe("nosniff");
+    expect(headers["x-frame-options"]).toBe("DENY");
+    expect(headers["referrer-policy"]).toBe("strict-origin-when-cross-origin");
+    expect(headers["permissions-policy"]).toContain("camera=()");
+  });
 });
