@@ -157,7 +157,7 @@ test.describe("importing a catalogue", () => {
   });
 });
 
-test("the owner can read the team through the API but a customer cannot", async ({ page }) => {
+test("the owner can add a manager through the API", async ({ page }) => {
   await signInAsAdmin(page);
   const team = await adminPost(page, "/admin/team/", {
     email: uniqueEmail().replace("e2e+", "e2e+api"),
