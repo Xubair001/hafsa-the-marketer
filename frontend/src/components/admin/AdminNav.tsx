@@ -7,6 +7,11 @@ import type { ComponentType, SVGProps } from "react";
 import {
   BellIcon,
   BoxesIcon,
+  FileTextIcon,
+  HistoryIcon,
+  ImageIcon,
+  ShieldIcon,
+  UploadIcon,
   FolderIcon,
   HomeIcon,
   MailIcon,
@@ -26,7 +31,12 @@ type NavItem = {
   icon: ComponentType<SVGProps<SVGSVGElement>>;
   exact?: boolean;
   badge?: keyof NavCounts;
+  /** Hidden from people whose role is below this. */
+  minRole?: Role;
 };
+
+export type Role = "owner" | "manager" | "staff";
+const RANK: Record<Role, number> = { staff: 1, manager: 2, owner: 3 };
 
 const GROUPS: { title: string; items: NavItem[] }[] = [
   { title: "Overview", items: [{ href: "/admin", label: "Dashboard", icon: HomeIcon, exact: true }] },
@@ -42,6 +52,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
     title: "Catalogue",
     items: [
       { href: "/admin/products", label: "Products", icon: ShirtIcon },
+      { href: "/admin/import", label: "Import from a file", icon: UploadIcon, minRole: "manager" },
       { href: "/admin/categories", label: "Categories", icon: FolderIcon },
       { href: "/admin/inventory", label: "Inventory", icon: BoxesIcon },
       { href: "/admin/restock", label: "Restock", icon: BellIcon, badge: "restock" },
@@ -50,19 +61,30 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: "Store",
     items: [
-      { href: "/admin/coupons", label: "Coupons", icon: TicketIcon },
-      { href: "/admin/shipping", label: "Shipping", icon: TruckIcon },
+      { href: "/admin/banners", label: "Home banners", icon: ImageIcon, minRole: "manager" },
+      { href: "/admin/pages", label: "Pages", icon: FileTextIcon, minRole: "manager" },
+      { href: "/admin/coupons", label: "Coupons", icon: TicketIcon, minRole: "manager" },
+      { href: "/admin/shipping", label: "Shipping", icon: TruckIcon, minRole: "manager" },
       { href: "/admin/messages", label: "Messages", icon: MailIcon, badge: "messages" },
+    ],
+  },
+  {
+    title: "Business",
+    items: [
+      { href: "/admin/team", label: "Team", icon: ShieldIcon, minRole: "owner" },
+      { href: "/admin/activity", label: "Activity", icon: HistoryIcon, minRole: "owner" },
     ],
   },
 ];
 
 /** The sidebar menu: grouped, with an icon per page and a count where something is waiting. */
-export function AdminNav({ counts, onNavigate }: { counts: NavCounts; onNavigate?: () => void }) {
+export function AdminNav({ counts, role, onNavigate }: { counts: NavCounts; role: Role; onNavigate?: () => void }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Admin" className="space-y-6">
-      {GROUPS.map((group) => (
+      {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => RANK[role] >= RANK[item.minRole ?? "staff"]) }))
+        .filter((group) => group.items.length > 0)
+        .map((group) => (
         <div key={group.title}>
           <p className="mb-2 px-3 text-[0.65rem] font-medium uppercase tracking-[0.2em] text-muted">{group.title}</p>
           <ul className="space-y-0.5">

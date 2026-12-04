@@ -153,3 +153,9 @@ export type DeliveryDetailsPayload = {
 
 export const updateDeliveryDetails = (orderId: number, payload: DeliveryDetailsPayload) =>
   apiPatch<unknown>(`/admin/orders/${orderId}/details/`, payload);
+
+export const addTeamMember = (payload: { email: string; full_name: string; role: string; password: string }) =>
+  apiPost<unknown>("/admin/team/", payload);
+
+export const updateTeamMember = (id: number, payload: { role?: string; is_active?: boolean }) =>
+  apiPatch<unknown>(`/admin/team/${id}/`, payload);

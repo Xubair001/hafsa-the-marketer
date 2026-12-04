@@ -22,3 +22,8 @@ export const TicketIcon = (p: IconProps) => <Icon {...p}><path d="M3 9a2 2 0 0 0
 export const TruckIcon = (p: IconProps) => <Icon {...p}><path d="M3 6h11v10H3zM14 9h4l3 3v4h-7" /><circle cx="7" cy="17.5" r="1.8" /><circle cx="17" cy="17.5" r="1.8" /></Icon>;
 export const MailIcon = (p: IconProps) => <Icon {...p}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></Icon>;
 export const ExternalIcon = (p: IconProps) => <Icon {...p}><path d="M14 4h6v6M20 4l-9 9M18 14v5H5V6h5" /></Icon>;
+export const ShieldIcon = (p: IconProps) => <Icon {...p}><path d="M12 3 5 6v5c0 4.5 3 8 7 10 4-2 7-5.5 7-10V6l-7-3Z" /><path d="m9 12 2 2 4-4" /></Icon>;
+export const HistoryIcon = (p: IconProps) => <Icon {...p}><path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4" /><path d="M12 8v4l3 2" /></Icon>;
+export const ImageIcon = (p: IconProps) => <Icon {...p}><rect x="3" y="4" width="18" height="16" rx="2" /><circle cx="9" cy="10" r="1.8" /><path d="m21 16-5-5-8 8" /></Icon>;
+export const FileTextIcon = (p: IconProps) => <Icon {...p}><path d="M6 3h9l4 4v14H6V3Z" /><path d="M14 3v5h5M9 13h6M9 17h6" /></Icon>;
+export const UploadIcon = (p: IconProps) => <Icon {...p}><path d="M12 16V4m0 0L8 8m4-4 4 4M4 16v4h16v-4" /></Icon>;

@@ -2,7 +2,8 @@ from rest_framework import serializers
 
 from apps.accounts.models.user import phone_number_validator
 
-from .models import ContactMessage
+from .models import Banner, ContactMessage, PageContent
+from .site_pages import EDITABLE_PAGES
 
 
 class ContactInputSerializer(serializers.Serializer):
@@ -39,3 +40,84 @@ class AdminMessageSerializer(serializers.ModelSerializer):
 
 class ResolveInputSerializer(serializers.Serializer):
     resolved = serializers.BooleanField()
+
+
+class BannerSerializer(serializers.ModelSerializer):
+    """What the website shows (public) and what the owner edits (admin)."""
+
+    image = serializers.SerializerMethodField()
+
+    def get_image(self, banner: Banner) -> str | None:
+        if not banner.image:
+            return None
+        request = self.context.get("request")
+        return request.build_absolute_uri(banner.image.url) if request else banner.image.url
+
+    class Meta:
+        model = Banner
+        fields = (
+            "id",
+            "placement",
+            "eyebrow",
+            "heading",
+            "text",
+            "button_label",
+            "button_url",
+            "image",
+            "is_active",
+            "sort_order",
+        )
+        read_only_fields = fields
+
+
+class BannerInputSerializer(serializers.ModelSerializer):
+    image = serializers.ImageField(required=False)
+    remove_image = serializers.BooleanField(required=False, default=False, write_only=True)
+
+    class Meta:
+        model = Banner
+        fields = (
+            "placement",
+            "eyebrow",
+            "heading",
+            "text",
+            "button_label",
+            "button_url",
+            "image",
+            "remove_image",
+            "is_active",
+            "sort_order",
+        )
+
+    def validate_button_url(self, value: str) -> str:
+        value = value.strip()
+        # Only addresses inside this website, or full web links: never scripts.
+        if value and not (value.startswith(("/", "https://", "http://"))):
+            raise serializers.ValidationError("Start the link with / or https://")
+        return value
+
+
+class PageContentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = PageContent
+        fields = ("slug", "title", "description", "body", "updated_at")
+        read_only_fields = fields
+
+
+class PageContentInputSerializer(serializers.Serializer):
+    title = serializers.CharField(max_length=120)
+    description = serializers.CharField(max_length=240, required=False, allow_blank=True)
+    body = serializers.CharField(max_length=20000)
+
+
+class EditablePageSerializer(serializers.Serializer):
+    slug = serializers.SlugField()
+    default_title = serializers.CharField()
+    customised = serializers.BooleanField()
+
+
+def editable_page_rows(customised_slugs: set[str]) -> list[dict]:
+    return [
+        {"slug": slug, "default_title": title, "customised": slug in customised_slugs}
+        for slug, title in EDITABLE_PAGES.items()
+    ]

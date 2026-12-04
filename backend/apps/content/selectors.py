@@ -1,6 +1,6 @@
 from django.db.models import Q, QuerySet
 
-from .models import ContactMessage
+from .models import Banner, ContactMessage, PageContent
 
 
 def list_messages(*, state: str = "", search: str = "") -> QuerySet[ContactMessage]:
@@ -22,3 +22,23 @@ def get_message(*, message_id: int) -> ContactMessage | None:
 
 def count_open_messages() -> int:
     return ContactMessage.objects.filter(is_resolved=False).count()
+
+
+def list_active_banners() -> QuerySet[Banner]:
+    return Banner.objects.filter(is_active=True)
+
+
+def list_banners() -> QuerySet[Banner]:
+    return Banner.objects.all()
+
+
+def get_banner(*, banner_id: int) -> Banner | None:
+    return Banner.objects.filter(pk=banner_id).first()
+
+
+def get_page(*, slug: str) -> PageContent | None:
+    return PageContent.objects.filter(slug=slug).first()
+
+
+def list_pages() -> QuerySet[PageContent]:
+    return PageContent.objects.all()

@@ -25,5 +25,5 @@ async function StaffOnly({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login?next=/admin");
   if (!user.is_staff) redirect("/account");
-  return <AdminShell email={user.email}>{children}</AdminShell>;
+  return <AdminShell email={user.email} role={user.staff_role || "staff"}>{children}</AdminShell>;
 }

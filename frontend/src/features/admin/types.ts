@@ -233,3 +233,23 @@ export type AdminStockRow = {
   available: number;
   threshold: number;
 };
+
+export type AdminTeamMember = {
+  id: number;
+  email: string;
+  full_name: string;
+  staff_role: "owner" | "manager" | "staff";
+  is_active: boolean;
+  last_login: string | null;
+  created_at: string;
+};
+
+export type AdminAuditEntry = {
+  id: number;
+  created_at: string;
+  actor_email: string;
+  summary: string;
+  method: string;
+  path: string;
+  object_id: string;
+};

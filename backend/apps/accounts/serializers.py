@@ -26,6 +26,16 @@ class LoginInputSerializer(serializers.Serializer):
 
 
 class UserOutputSerializer(serializers.ModelSerializer):
+    staff_role = serializers.SerializerMethodField()
+
+    def get_staff_role(self, user: User) -> str:
+        """The role that applies: empty for customers, owner for superusers, else as stored."""
+        if not user.is_staff:
+            return ""
+        if user.is_superuser:
+            return "owner"
+        return user.staff_role or "staff"
+
     class Meta:
         model = User
         fields = ("public_id", "email", "full_name", "phone_number", "is_staff", "staff_role")

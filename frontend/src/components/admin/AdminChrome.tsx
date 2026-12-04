@@ -7,13 +7,13 @@ import { ButtonLink, IconButton } from "@/components/ui/Button";
 import { CloseIcon, MenuIcon, SearchIcon } from "@/components/ui/icons";
 import { LogoutButton } from "@/features/auth/components/LogoutButton";
 
-import { AdminNav, type NavCounts } from "./AdminNav";
+import { AdminNav, type NavCounts, type Role } from "./AdminNav";
 import { ExternalIcon } from "./admin-icons";
 
-type AdminChromeProps = { email?: string; counts: NavCounts; children: ReactNode };
+type AdminChromeProps = { email?: string; role: Role; counts: NavCounts; children: ReactNode };
 
 /** The staff frame: sidebar on desktop, a slide-in menu on phones, and a slim top bar with search. */
-export function AdminChrome({ email, counts, children }: AdminChromeProps) {
+export function AdminChrome({ email, role, counts, children }: AdminChromeProps) {
   const [isOpen, setIsOpen] = useState(false);
 
   // Escape closes the phone menu (choosing a page closes it too, through the menu links).
@@ -31,7 +31,7 @@ export function AdminChrome({ email, counts, children }: AdminChromeProps) {
         <span className="block pt-1 text-[0.6rem] uppercase tracking-[0.3em] text-muted">Admin</span>
       </Link>
       <div className="min-h-0 flex-1 overflow-y-auto pb-6">
-        <AdminNav counts={counts} onNavigate={() => setIsOpen(false)} />
+        <AdminNav counts={counts} role={role} onNavigate={() => setIsOpen(false)} />
       </div>
       <div className="space-y-3 border-t border-line px-3 pt-4 text-sm">
         {email && <p className="truncate text-muted" title={email}>{email}</p>}

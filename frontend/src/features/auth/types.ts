@@ -4,6 +4,7 @@ export type User = {
   full_name: string;
   phone_number: string | null;
   is_staff: boolean;
+  staff_role: "owner" | "manager" | "staff" | "";
 };
 
 export type Address = {

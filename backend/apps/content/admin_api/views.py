@@ -1,5 +1,6 @@
 from django.http import Http404
 from drf_spectacular.utils import extend_schema
+from rest_framework import status
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,7 +9,17 @@ from apps.core.pagination import StandardPagination
 from apps.core.permissions import IsStaffUser
 
 from .. import selectors, services
-from ..serializers import AdminMessageSerializer, ResolveInputSerializer
+from ..serializers import (
+    AdminMessageSerializer,
+    BannerInputSerializer,
+    BannerSerializer,
+    EditablePageSerializer,
+    PageContentInputSerializer,
+    PageContentSerializer,
+    ResolveInputSerializer,
+    editable_page_rows,
+)
+from ..site_pages import EDITABLE_PAGES
 
 
 class MessageListView(APIView):
@@ -39,3 +50,99 @@ class MessageResolveView(APIView):
             message=message, resolved=serializer.validated_data["resolved"], actor=request.user
         )
         return Response(AdminMessageSerializer(message).data)
+
+
+class BannerListCreateView(APIView):
+    permission_classes = [IsStaffUser]
+    min_write_role = "manager"
+
+    @extend_schema(responses={200: BannerSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        banners = selectors.list_banners()
+        return Response(BannerSerializer(banners, many=True, context={"request": request}).data)
+
+    @extend_schema(request=BannerInputSerializer, responses={201: BannerSerializer})
+    def post(self, request: Request) -> Response:
+        serializer = BannerInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        data.pop("remove_image", None)
+        banner = services.create_banner(image=data.pop("image", None), **data)
+        return Response(
+            BannerSerializer(banner, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class BannerDetailView(APIView):
+    permission_classes = [IsStaffUser]
+    min_write_role = "manager"
+
+    @extend_schema(request=BannerInputSerializer, responses={200: BannerSerializer})
+    def patch(self, request: Request, banner_id: int) -> Response:
+        banner = selectors.get_banner(banner_id=banner_id)
+        if banner is None:
+            raise Http404
+        serializer = BannerInputSerializer(banner, data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        data = dict(serializer.validated_data)
+        banner = services.update_banner(
+            banner=banner,
+            image=data.pop("image", None),
+            remove_image=data.pop("remove_image", False),
+            **data,
+        )
+        return Response(BannerSerializer(banner, context={"request": request}).data)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, banner_id: int) -> Response:
+        banner = selectors.get_banner(banner_id=banner_id)
+        if banner is None:
+            raise Http404
+        services.delete_banner(banner=banner)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class EditablePageListView(APIView):
+    permission_classes = [IsStaffUser]
+
+    @extend_schema(responses={200: EditablePageSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        customised = set(selectors.list_pages().values_list("slug", flat=True))
+        return Response(editable_page_rows(customised))
+
+
+class EditablePageDetailView(APIView):
+    permission_classes = [IsStaffUser]
+    min_write_role = "manager"
+
+    @extend_schema(responses={200: PageContentSerializer})
+    def get(self, request: Request, slug: str) -> Response:
+        if slug not in EDITABLE_PAGES:
+            raise Http404
+        page = selectors.get_page(slug=slug)
+        if page is None:
+            raise Http404
+        return Response(PageContentSerializer(page).data)
+
+    @extend_schema(request=PageContentInputSerializer, responses={200: PageContentSerializer})
+    def put(self, request: Request, slug: str) -> Response:
+        if slug not in EDITABLE_PAGES:
+            raise Http404
+        serializer = PageContentInputSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
+        page = services.save_page(
+            slug=slug,
+            title=data["title"],
+            description=data.get("description", ""),
+            body=data["body"],
+        )
+        return Response(PageContentSerializer(page).data)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request: Request, slug: str) -> Response:
+        if slug not in EDITABLE_PAGES:
+            raise Http404
+        services.revert_page(slug=slug)
+        return Response(status=status.HTTP_204_NO_CONTENT)

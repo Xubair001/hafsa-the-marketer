@@ -3,7 +3,9 @@ import { notFound } from "next/navigation";
 import { fetchAsVisitor } from "@/lib/api-visitor";
 
 import type {
+  AdminAuditEntry,
   AdminCategory,
+  AdminTeamMember,
   AdminCoupon,
   AdminCustomer,
   AdminStockRow,
@@ -71,3 +73,8 @@ export const getAdminCustomers = (query: Query) =>
 
 export const getAdminStock = (query: Query) =>
   getOrNotFound<Paginated<AdminStockRow>>(withQuery("/admin/inventory/", query));
+
+export const getAdminTeam = () => getOrNotFound<AdminTeamMember[]>("/admin/team/");
+
+export const getAdminAudit = (query: Query) =>
+  getOrNotFound<Paginated<AdminAuditEntry>>(withQuery("/admin/audit/", query));

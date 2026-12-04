@@ -1,3 +1,4 @@
+from django.http import Http404
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.permissions import AllowAny
@@ -5,8 +6,12 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from . import services
-from .serializers import ContactInputSerializer
+from . import selectors, services
+from .serializers import (
+    BannerSerializer,
+    ContactInputSerializer,
+    PageContentSerializer,
+)
 
 
 class ContactView(APIView):
@@ -27,3 +32,27 @@ class ContactView(APIView):
                 message=data["message"],
             )
         return Response({"received": True}, status=status.HTTP_201_CREATED)
+
+
+class BannerListView(APIView):
+    """The banners the website should show right now."""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: BannerSerializer(many=True)})
+    def get(self, request: Request) -> Response:
+        banners = selectors.list_active_banners()
+        return Response(BannerSerializer(banners, many=True, context={"request": request}).data)
+
+
+class PageContentView(APIView):
+    """The owner's wording for an information page, if they have written their own."""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: PageContentSerializer})
+    def get(self, request: Request, slug: str) -> Response:
+        page = selectors.get_page(slug=slug)
+        if page is None:
+            raise Http404
+        return Response(PageContentSerializer(page).data)

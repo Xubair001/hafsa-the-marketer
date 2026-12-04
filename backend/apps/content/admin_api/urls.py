@@ -9,4 +9,10 @@ urlpatterns = [
         views.MessageResolveView.as_view(),
         name="message-resolve",
     ),
+    path("banners/", views.BannerListCreateView.as_view(), name="banner-list"),
+    path("banners/<int:banner_id>/", views.BannerDetailView.as_view(), name="banner-detail"),
+    path("site-pages/", views.EditablePageListView.as_view(), name="site-page-list"),
+    path(
+        "site-pages/<slug:slug>/", views.EditablePageDetailView.as_view(), name="site-page-detail"
+    ),
 ]

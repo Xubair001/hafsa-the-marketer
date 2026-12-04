@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { getDashboard } from "@/features/admin/api/admin-server";
 
 import { AdminChrome } from "./AdminChrome";
-import type { NavCounts } from "./AdminNav";
+import type { NavCounts, Role } from "./AdminNav";
 
 /** What is waiting for the owner, shown as small counts in the menu. Never blocks the page if it fails. */
 async function loadCounts(): Promise<NavCounts> {
@@ -20,9 +20,9 @@ async function loadCounts(): Promise<NavCounts> {
   }
 }
 
-export async function AdminShell({ children, email }: { children: ReactNode; email?: string }) {
+export async function AdminShell({ children, email, role }: { children: ReactNode; email?: string; role: Role }) {
   return (
-    <AdminChrome email={email} counts={await loadCounts()}>
+    <AdminChrome email={email} role={role} counts={await loadCounts()}>
       {children}
     </AdminChrome>
   );
