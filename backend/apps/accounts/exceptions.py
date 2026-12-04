@@ -7,3 +7,7 @@ class EmailAlreadyRegisteredError(ConflictError):
 
 class InvalidCredentialsError(DomainError):
     default_code = "invalid_credentials"
+
+
+class TeamChangeNotAllowedError(DomainError):
+    default_code = "team_change_not_allowed"

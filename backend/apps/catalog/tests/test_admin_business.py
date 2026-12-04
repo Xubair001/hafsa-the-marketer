@@ -15,7 +15,7 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def client() -> APIClient:
     api = APIClient()
-    api.force_authenticate(make_user(email="owner@example.com", is_staff=True))
+    api.force_authenticate(make_user(email="owner@example.com", is_staff=True, staff_role="owner"))
     return api
 
 

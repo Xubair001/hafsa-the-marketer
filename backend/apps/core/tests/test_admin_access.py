@@ -41,13 +41,17 @@ def test_ordinary_customers_are_refused(method, route, args):
 
 def test_deactivated_staff_are_refused():
     client = APIClient()
-    client.force_authenticate(make_user(email="gone@example.com", is_staff=True, is_active=False))
+    client.force_authenticate(
+        make_user(email="gone@example.com", is_staff=True, staff_role="owner", is_active=False)
+    )
 
     assert client.get(reverse("api_v1:admin:dashboard")).status_code in (401, 403)
 
 
 def test_staff_are_allowed():
     client = APIClient()
-    client.force_authenticate(make_user(email="staff@example.com", is_staff=True))
+    client.force_authenticate(
+        make_user(email="staff@example.com", is_staff=True, staff_role="owner")
+    )
 
     assert client.get(reverse("api_v1:admin:dashboard")).status_code == 200

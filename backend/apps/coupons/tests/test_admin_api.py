@@ -11,7 +11,9 @@ URL = "/api/v1/admin/coupons/"
 
 def staff_client() -> APIClient:
     client = APIClient()
-    client.force_authenticate(make_user(email="staff@example.com", is_staff=True))
+    client.force_authenticate(
+        make_user(email="staff@example.com", is_staff=True, staff_role="owner")
+    )
     return client
 
 

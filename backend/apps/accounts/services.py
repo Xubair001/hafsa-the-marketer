@@ -6,8 +6,13 @@ from django.db import IntegrityError, transaction
 from apps.core.exceptions import NotFoundError
 
 from . import selectors
-from .exceptions import EmailAlreadyRegisteredError, InvalidCredentialsError
+from .exceptions import (
+    EmailAlreadyRegisteredError,
+    InvalidCredentialsError,
+    TeamChangeNotAllowedError,
+)
 from .models import Address, User
+from .models.user import StaffRole
 
 
 def register_user(
@@ -89,3 +94,51 @@ def delete_address(*, user: User, address_id: int) -> None:
         if replacement:
             replacement.is_default = True
             replacement.save(update_fields=["is_default", "updated_at"])
+
+
+def _active_owner_count() -> int:
+    return User.objects.filter(is_staff=True, is_active=True, staff_role=StaffRole.OWNER).count()
+
+
+@transaction.atomic
+def add_team_member(*, email: str, password: str, role: str, full_name: str = "") -> User:
+    """Give someone a team login. An existing customer account with that email is promoted."""
+    existing = selectors.get_user_by_email(email=email)
+    if existing is not None and existing.is_staff:
+        raise EmailAlreadyRegisteredError("That person is already on the team.")
+    if existing is not None:
+        existing.is_staff = True
+        existing.staff_role = role
+        existing.is_active = True
+        if full_name:
+            existing.full_name = full_name
+        existing.set_password(password)
+        existing.save()
+        return existing
+    return User.objects.create_user(
+        email=email, password=password, full_name=full_name, is_staff=True, staff_role=role
+    )
+
+
+@transaction.atomic
+def update_team_member(
+    *, member: User, acting: User, role: str | None = None, is_active: bool | None = None
+) -> User:
+    """Change someone's role or switch their access off. The business must keep an owner."""
+    if member.pk == acting.pk and (
+        (role is not None and role != member.staff_role) or is_active is False
+    ):
+        raise TeamChangeNotAllowedError("You cannot change your own role or switch yourself off.")
+    losing_owner = (
+        member.staff_role == StaffRole.OWNER
+        and member.is_active
+        and ((role is not None and role != StaffRole.OWNER) or is_active is False)
+    )
+    if losing_owner and _active_owner_count() <= 1:
+        raise TeamChangeNotAllowedError("The business must always keep at least one owner.")
+    if role is not None:
+        member.staff_role = role
+    if is_active is not None:
+        member.is_active = is_active
+    member.save(update_fields=["staff_role", "is_active", "updated_at"])
+    return member

@@ -16,6 +16,7 @@ from .serializers import CouponSerializer
 
 class CouponListCreateView(APIView):
     permission_classes = [IsStaffUser]
+    min_write_role = "manager"  # staff may look; changing the catalogue is for managers
 
     @extend_schema(responses={200: CouponSerializer(many=True)})
     def get(self, request: Request) -> Response:
@@ -33,6 +34,7 @@ class CouponListCreateView(APIView):
 
 class CouponDetailView(APIView):
     permission_classes = [IsStaffUser]
+    min_write_role = "manager"  # staff may look; changing the catalogue is for managers
 
     @extend_schema(responses={200: CouponSerializer})
     def get(self, request: Request, coupon_id: int) -> Response:

@@ -17,6 +17,8 @@ admin_api_patterns = [
     path("", include("apps.coupons.admin_api.urls")),
     path("", include("apps.exchanges.admin_api.urls")),
     path("", include("apps.notifications.admin_api.urls")),
+    path("", include("apps.accounts.admin_api.urls")),
+    path("", include("apps.audit.admin_api.urls")),
 ]
 
 api_v1_patterns = [

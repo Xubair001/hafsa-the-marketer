@@ -121,7 +121,9 @@ def test_staff_see_which_sizes_are_most_wanted(sold_out):
     _subscribe(sold_out, "b@example.com")
     _subscribe(other, "c@example.com")
     client = APIClient()
-    client.force_authenticate(make_user(email="staff@example.com", is_staff=True))
+    client.force_authenticate(
+        make_user(email="staff@example.com", is_staff=True, staff_role="owner")
+    )
 
     rows = client.get(reverse("api_v1:admin:stock-demand")).json()["results"]
 

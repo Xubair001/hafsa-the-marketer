@@ -13,7 +13,9 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def admin_client() -> APIClient:
     client = APIClient()
-    client.force_authenticate(make_user(email="staff@example.com", is_staff=True))
+    client.force_authenticate(
+        make_user(email="staff@example.com", is_staff=True, staff_role="owner")
+    )
     return client
 
 
@@ -49,7 +51,7 @@ def test_todays_sales_pending_orders_and_top_products_are_counted(admin_client):
 def test_cancelled_orders_are_not_counted_as_sales(admin_client):
     variant = make_stocked_variant(code="A-1", price_minor=1_000_000, stock=10)
     order = place(fill_cart(lines=[(variant, 1)]))
-    staff = make_user(email="other-staff@example.com", is_staff=True)
+    staff = make_user(email="other-staff@example.com", is_staff=True, staff_role="owner")
     order_services.change_order_status(order=order, new_status="cancelled", actor=staff)
 
     summary = _summary(admin_client)

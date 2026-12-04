@@ -13,7 +13,7 @@ pytestmark = pytest.mark.django_db
 
 @pytest.fixture
 def staff():
-    return make_user(email="staff@example.com", is_staff=True)
+    return make_user(email="staff@example.com", is_staff=True, staff_role="owner")
 
 
 @pytest.fixture

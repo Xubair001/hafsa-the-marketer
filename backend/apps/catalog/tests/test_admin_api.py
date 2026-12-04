@@ -20,7 +20,9 @@ def media_root(settings, tmp_path):
 @pytest.fixture
 def admin_client() -> APIClient:
     client = APIClient()
-    client.force_authenticate(make_user(email="owner@example.com", is_staff=True))
+    client.force_authenticate(
+        make_user(email="owner@example.com", is_staff=True, staff_role="owner")
+    )
     return client
 
 

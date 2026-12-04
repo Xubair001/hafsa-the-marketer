@@ -15,3 +15,12 @@ def list_addresses_for_user(*, user: User) -> QuerySet[Address]:
 
 def get_address_for_user(*, user: User, address_id: int) -> Address | None:
     return Address.objects.filter(user=user, pk=address_id).first()
+
+
+def list_team() -> QuerySet[User]:
+    """Everyone who can sign in to the admin area, owners first."""
+    return User.objects.filter(is_staff=True).order_by("-is_active", "email")
+
+
+def get_team_member(*, user_id: int) -> User | None:
+    return User.objects.filter(is_staff=True, pk=user_id).first()

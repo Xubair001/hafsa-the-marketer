@@ -15,6 +15,7 @@ from .serializers import ShippingRuleSerializer
 
 class ShippingRuleListCreateView(APIView):
     permission_classes = [IsStaffUser]
+    min_write_role = "manager"  # staff may look; changing the catalogue is for managers
 
     @extend_schema(responses={200: ShippingRuleSerializer(many=True)})
     def get(self, request: Request) -> Response:
@@ -30,6 +31,7 @@ class ShippingRuleListCreateView(APIView):
 
 class ShippingRuleDetailView(APIView):
     permission_classes = [IsStaffUser]
+    min_write_role = "manager"  # staff may look; changing the catalogue is for managers
 
     @extend_schema(request=ShippingRuleSerializer, responses={200: ShippingRuleSerializer})
     def patch(self, request: Request, rule_id: int) -> Response:

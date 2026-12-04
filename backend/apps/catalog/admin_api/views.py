@@ -8,6 +8,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit import services as audit
 from apps.core.pagination import StandardPagination
 from apps.core.permissions import IsStaffUser
 from apps.inventory import selectors as inventory_selectors
@@ -32,6 +33,7 @@ def _product_response(request: Request, product_id: int, *, status_code: int = s
 
 class StaffAPIView(APIView):
     permission_classes = [IsStaffUser]
+    min_write_role = "manager"  # staff may look; changing the catalogue is for managers
 
 
 # --- Categories --------------------------------------------------------------------------------
@@ -108,6 +110,10 @@ class ProductBulkView(StaffAPIView):
             action=data["action"],
             category=data.get("category"),
             percent=data["percent"],
+        )
+        count = len(products)
+        audit.annotate(
+            request, f"Bulk action '{data['action']}' on {count} product{'s' if count != 1 else ''}"
         )
         return Response(result)
 

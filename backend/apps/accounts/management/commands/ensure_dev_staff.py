@@ -20,9 +20,10 @@ class Command(BaseCommand):
             )
         user, created = User.objects.get_or_create(
             email=options["email"].lower(),
-            defaults={"full_name": "Dev Staff", "is_staff": True},
+            defaults={"full_name": "Dev Staff", "is_staff": True, "staff_role": "owner"},
         )
         user.is_staff = True
+        user.staff_role = "owner"
         user.is_active = True
         user.set_password(options["password"])
         user.save()

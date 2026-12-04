@@ -14,7 +14,9 @@ pytestmark = pytest.mark.django_db
 @pytest.fixture
 def admin_client() -> APIClient:
     client = APIClient()
-    client.force_authenticate(make_user(email="staff@example.com", is_staff=True))
+    client.force_authenticate(
+        make_user(email="staff@example.com", is_staff=True, staff_role="owner")
+    )
     return client
 
 
@@ -39,7 +41,7 @@ def test_customers_are_grouped_by_email_and_skip_cancelled_orders_in_spend(admin
     variant = make_stocked_variant(code="D-2", price_minor=1_000_000, stock=10)
     keep = place(fill_cart(session_key="a", lines=[(variant, 1)]))
     cancel = place(fill_cart(session_key="b", lines=[(variant, 1)]))
-    staff = make_user(email="s2@example.com", is_staff=True)
+    staff = make_user(email="s2@example.com", is_staff=True, staff_role="owner")
     order_services.change_order_status(order=cancel, new_status="cancelled", actor=staff)
 
     rows = admin_client.get(reverse("api_v1:admin:customer-list")).json()["results"]

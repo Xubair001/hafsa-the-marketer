@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "apps.coupons",
     "apps.exchanges",
     "apps.notifications",
+    "apps.audit",
 ]
 
 MIDDLEWARE = [
@@ -58,6 +59,7 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "apps.audit.middleware.AdminAuditMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -154,6 +156,7 @@ SPECTACULAR_SETTINGS = {
         "ExchangeReasonEnum": "apps.exchanges.enums.ExchangeReason",
         "StockMovementReasonEnum": "apps.inventory.enums.MovementReason",
         "VariantSizeEnum": "apps.catalog.enums.VariantSize",
+        "StaffRoleEnum": "apps.accounts.models.user.StaffRole",
     },
 }
 
