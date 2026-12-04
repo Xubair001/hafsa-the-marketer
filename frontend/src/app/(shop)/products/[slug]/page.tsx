@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Container } from "@/components/ui/Container";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { POLICY } from "@/features/content/store-policy";
 import { TrackView } from "@/components/analytics/TrackView";
+import { findRedirect } from "@/features/content/api/find-redirect";
 import { getProduct } from "@/features/catalog/api/get-product";
 import { ProductGallery } from "@/features/catalog/components/ProductGallery";
 import { RelatedProducts } from "@/features/catalog/components/RelatedProducts";
@@ -38,7 +39,12 @@ export default function ProductPage({ params }: PageProps<"/products/[slug]">) {
 async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "params">) {
   const { slug } = await params;
   const product = await getProduct(slug);
-  if (!product) notFound();
+  if (!product) {
+    // A renamed product keeps its old link working.
+    const moved = await findRedirect(`/products/${slug}`);
+    if (moved) permanentRedirect(moved.to_path);
+    notFound();
+  }
 
   return (
     <>
