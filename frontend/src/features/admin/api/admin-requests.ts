@@ -178,3 +178,31 @@ export const savePageContent = (slug: string, payload: { title: string; descript
   apiRequest<AdminPageContent>("PUT", `/admin/site-pages/${slug}/`, payload);
 
 export const revertPageContent = (slug: string) => apiDelete<void>(`/admin/site-pages/${slug}/`);
+
+export type ImportResult = {
+  dry_run: boolean;
+  saved: boolean;
+  products: number;
+  sizes: number;
+  new_products: number;
+  errors: { row: number; message: string }[];
+  products_created?: number;
+  products_updated?: number;
+  sizes_created?: number;
+  sizes_updated?: number;
+};
+
+export function importProducts(file: File, dryRun: boolean) {
+  const form = new FormData();
+  form.append("file", file);
+  form.append("dry_run", String(dryRun));
+  return apiUpload<ImportResult>("/admin/products/import/", form);
+}
+
+export type PhotoMatchResult = { attached: number; products: number; unmatched: string[]; failed: string[] };
+
+export function importPhotos(files: File[]) {
+  const form = new FormData();
+  for (const file of files) form.append("images", file);
+  return apiUpload<PhotoMatchResult>("/admin/products/import/photos/", form);
+}

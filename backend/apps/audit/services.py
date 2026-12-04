@@ -18,6 +18,13 @@ ACTIONS = {
     ("DELETE", "category-detail"): "Deleted a category",
     ("PATCH", "order-status"): "Changed an order's status",
     ("PATCH", "order-details"): "Corrected an order's delivery details",
+    ("POST", "team-list"): "Added a team member",
+    ("PATCH", "team-detail"): "Changed a team member's role or access",
+    ("POST", "banner-list"): "Added a home banner",
+    ("PATCH", "banner-detail"): "Edited a home banner",
+    ("DELETE", "banner-detail"): "Removed a home banner",
+    ("PUT", "site-page-detail"): "Rewrote an information page",
+    ("DELETE", "site-page-detail"): "Restored an information page to its original wording",
 }
 
 
