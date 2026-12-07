@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewOnlyForStaff } from "@/components/admin/RoleGate";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -44,19 +45,19 @@ async function EditProduct({ params }: Pick<PageProps<"/admin/products/[id]">, "
       <div className="space-y-8">
         <section className={section} aria-labelledby="details-heading">
           <h2 id="details-heading" className="mb-5 text-2xl">Details</h2>
-          <ProductForm categories={categories} product={product} />
+          <ViewOnlyForStaff><ProductForm categories={categories} product={product} /></ViewOnlyForStaff>
         </section>
         <section className={section} aria-labelledby="sizes-heading">
           <h2 id="sizes-heading" className="mb-5 text-2xl">Sizes, prices and stock</h2>
-          <VariantsPanel product={product} />
+          <ViewOnlyForStaff><VariantsPanel product={product} /></ViewOnlyForStaff>
         </section>
         <section className={section} aria-labelledby="owner-heading">
           <h2 id="owner-heading" className="mb-5 text-2xl">Sales, prices and removal</h2>
-          <ProductQuickActions product={product} />
+          <ViewOnlyForStaff><ProductQuickActions product={product} /></ViewOnlyForStaff>
         </section>
         <section className={section} aria-labelledby="photos-heading">
           <h2 id="photos-heading" className="mb-5 text-2xl">Photos</h2>
-          <ImagesPanel product={product} />
+          <ViewOnlyForStaff><ImagesPanel product={product} /></ViewOnlyForStaff>
         </section>
       </div>
     </div>

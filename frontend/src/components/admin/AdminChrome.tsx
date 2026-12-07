@@ -9,6 +9,7 @@ import { LogoutButton } from "@/features/auth/components/LogoutButton";
 
 import { AdminNav, type NavCounts, type Role } from "./AdminNav";
 import { ExternalIcon } from "./admin-icons";
+import { AdminRoleProvider, ManagerOnly } from "./RoleGate";
 
 type AdminChromeProps = { email?: string; role: Role; counts: NavCounts; children: ReactNode };
 
@@ -72,13 +73,13 @@ export function AdminChrome({ email, role, counts, children }: AdminChromeProps)
             />
           </form>
           <div className="ml-auto flex items-center gap-2">
-            <ButtonLink href="/admin/products/new" size="sm" className="hidden sm:inline-flex">+ Add product</ButtonLink>
+            <ManagerOnly><ButtonLink href="/admin/products/new" size="sm" className="hidden sm:inline-flex">+ Add product</ButtonLink></ManagerOnly>
             <Link href="/" className="hidden items-center gap-1.5 text-sm text-muted hover:text-ink sm:inline-flex">
               View shop <ExternalIcon width={14} height={14} />
             </Link>
           </div>
         </header>
-        <div className="p-4 sm:p-8">{children}</div>
+        <div className="p-4 sm:p-8"><AdminRoleProvider value={role}>{children}</AdminRoleProvider></div>
       </div>
     </div>
   );

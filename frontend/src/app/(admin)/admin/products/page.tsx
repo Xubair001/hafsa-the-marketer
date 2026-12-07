@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ManagerOnly } from "@/components/admin/RoleGate";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -26,7 +27,7 @@ export default function ProductsPage({ searchParams }: PageProps<"/admin/product
       <PageHeader
         title="Products"
         description="Everything you sell. Drafts are only visible here."
-        actions={<ButtonLink href="/admin/products/new">+ Add product</ButtonLink>}
+        actions={<ManagerOnly><ButtonLink href="/admin/products/new">+ Add product</ButtonLink></ManagerOnly>}
       />
       <Suspense fallback={<Skeleton className="h-96" />}>
         <ProductsList searchParams={searchParams} />

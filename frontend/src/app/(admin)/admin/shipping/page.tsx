@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewOnlyForStaff } from "@/components/admin/RoleGate";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -28,7 +29,7 @@ async function ShippingContent() {
     <div className="space-y-8">
       <details className="rounded-xl border border-line bg-canvas p-5 shadow-[0_1px_2px_rgb(43_38_34/0.04)]">
         <summary className="cursor-pointer text-xs font-medium uppercase tracking-[0.18em]">+ Add a delivery price</summary>
-        <div className="mt-5"><ShippingRuleForm /></div>
+        <div className="mt-5"><ViewOnlyForStaff><ShippingRuleForm /></ViewOnlyForStaff></div>
       </details>
 
       <p className="text-sm text-muted">A country&rsquo;s own price is used first. The rule for <strong>*</strong> covers every country without one. A country with no active rule ships free.</p>
@@ -48,7 +49,7 @@ async function ShippingContent() {
                   <span className="text-xs uppercase tracking-[0.15em] text-accent-strong">Edit</span>
                 </span>
               </summary>
-              <div className="mt-5 border-t border-line pt-5"><ShippingRuleForm rule={rule} /></div>
+              <div className="mt-5 border-t border-line pt-5"><ViewOnlyForStaff><ShippingRuleForm rule={rule} /></ViewOnlyForStaff></div>
             </details>
           </li>
         ))}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewOnlyForStaff } from "@/components/admin/RoleGate";
 import Link from "next/link";
 import { Suspense } from "react";
 
@@ -23,5 +24,5 @@ export default function NewProductPage() {
 
 async function NewProductForm() {
   const categories = await getAdminCategories();
-  return <ProductForm categories={categories} />;
+  return <ViewOnlyForStaff><ProductForm categories={categories} /></ViewOnlyForStaff>;
 }

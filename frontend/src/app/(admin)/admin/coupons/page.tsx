@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewOnlyForStaff } from "@/components/admin/RoleGate";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -32,7 +33,7 @@ async function CouponsContent({ searchParams }: Pick<PageProps<"/admin/coupons">
     <div className="space-y-8">
       <details className="rounded-xl border border-line bg-canvas p-5 shadow-[0_1px_2px_rgb(43_38_34/0.04)]">
         <summary className="cursor-pointer text-xs font-medium uppercase tracking-[0.18em]">+ Add a coupon</summary>
-        <div className="mt-5"><CouponForm /></div>
+        <div className="mt-5"><ViewOnlyForStaff><CouponForm /></ViewOnlyForStaff></div>
       </details>
 
       {coupons.results.length === 0 ? (
@@ -56,7 +57,7 @@ async function CouponsContent({ searchParams }: Pick<PageProps<"/admin/coupons">
                     <span className="text-xs uppercase tracking-[0.15em] text-accent-strong">Edit</span>
                   </span>
                 </summary>
-                <div className="mt-5 border-t border-line pt-5"><CouponForm coupon={coupon} /></div>
+                <div className="mt-5 border-t border-line pt-5"><ViewOnlyForStaff><CouponForm coupon={coupon} /></ViewOnlyForStaff></div>
               </details>
             </li>
           ))}

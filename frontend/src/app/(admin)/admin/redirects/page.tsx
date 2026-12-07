@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewOnlyForStaff } from "@/components/admin/RoleGate";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -31,7 +32,7 @@ async function RedirectsContent({ searchParams }: Pick<PageProps<"/admin/redirec
     <div className="space-y-8">
       <details className={CARD}>
         <summary className="cursor-pointer text-xs font-medium uppercase tracking-[0.18em]">+ Add a redirect</summary>
-        <div className="mt-5"><RedirectForm /></div>
+        <div className="mt-5"><ViewOnlyForStaff><RedirectForm /></ViewOnlyForStaff></div>
       </details>
       {redirects.results.length === 0 ? (
         <p className="py-10 text-center text-muted">No redirects yet.</p>
@@ -40,7 +41,7 @@ async function RedirectsContent({ searchParams }: Pick<PageProps<"/admin/redirec
           {redirects.results.map((item) => (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
               <span className="break-all"><span className="font-medium">{item.from_path}</span> <span className="text-muted">&rarr; {item.to_path}</span></span>
-              <RemoveRedirect id={item.id} from={item.from_path} />
+              <ViewOnlyForStaff><RemoveRedirect id={item.id} from={item.from_path} /></ViewOnlyForStaff>
             </li>
           ))}
         </ul>

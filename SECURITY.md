@@ -13,7 +13,8 @@ What protects the shop today, what to do before launch, and how to back up and r
 | Admin area | Staff only, with three roles. Staff can handle orders and stock; managers change the catalogue, prices, coupons and pages; only owners manage the team and read the activity record. Every change made in the admin area is recorded (who, what, when). |
 | Uploads | Photos are decoded and re-encoded (never trusted by name), metadata stripped, size and format limited. Banner links cannot be scripts. |
 | Data | Money in whole minor units, stock changed inside database transactions, soft deletion so past orders keep their details. Order confirmation pages need the unguessable order id and never show contact details to strangers. |
-| Browser headers | `nosniff`, no framing, strict referrer policy, camera/microphone/location off, HSTS in production. |
+| Browser headers | Content-Security-Policy (only the shop's own scripts, styles and photos load; analytics hosts are allowed only when their ids are set), `nosniff`, no framing, strict referrer policy, camera/microphone/location off, HSTS in production. |
+| Staff screens | People with the staff role see catalogue, price, coupon, delivery and page screens as view-only (fields and buttons off). The server enforces it either way. |
 | Production settings | `manage.py check --deploy` reports no issues with `config.settings.prod`. |
 | Dependencies | `pip-audit` and `pnpm audit --prod` report no known vulnerabilities (last run 2026-12-04). Re-run before launch and monthly. |
 
@@ -22,7 +23,7 @@ What protects the shop today, what to do before launch, and how to back up and r
 1. **Block the Django admin site** (`/admin/` on the API host) at the proxy or firewall. The shop's own admin area replaces it.
 2. **Use HTTPS everywhere** and set `DJANGO_ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS`, `CSRF_TRUSTED_ORIGINS` to the real addresses.
 3. **Set real secrets**: `DJANGO_SECRET_KEY`, `REVALIDATE_SECRET`, database and Redis passwords. Never reuse the development ones.
-4. **Add a Content-Security-Policy** once the final set of third-party scripts (analytics, payment gateway) is known. It is deliberately not set yet because the wrong policy would break checkout.
+4. **Extend the Content-Security-Policy** (`frontend/next.config.ts`) when the payment gateway is chosen: add its script, frame and connection hosts, or its checkout will be blocked. Scripts still allow inline code because Next writes small inline scripts into every page; a per-request nonce would make every page dynamic and slow.
 5. **Put a CDN or firewall in front** (Cloudflare) for DDoS protection and a stronger bot challenge on sign-up and checkout.
 6. **Cookie consent**: if you enable Google Analytics or the Meta pixel, add a consent notice if your lawyers require one.
 7. **Run the backup job and a restore drill** (below) before the first real order.

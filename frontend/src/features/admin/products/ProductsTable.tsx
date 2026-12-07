@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { formatPrice } from "@/lib/format-price";
 import { ApiRequestError } from "@/lib/api-browser";
 
+import { useCanWrite } from "@/components/admin/RoleGate";
 import { bulkProducts, type BulkAction, type BulkResult } from "../api/admin-requests";
 import type { AdminCategory, AdminProductListItem } from "../types";
 import { BulkResultNote } from "./BulkResultNote";
@@ -22,6 +23,7 @@ type ProductsTableProps = { products: AdminProductListItem[]; categories: AdminC
  *  run a sale, change prices, move to another category, or delete. */
 export function ProductsTable({ products, categories }: ProductsTableProps) {
   const router = useRouter();
+  const canWrite = useCanWrite();
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [percent, setPercent] = useState("");
   const [priceChange, setPriceChange] = useState("");
@@ -130,7 +132,7 @@ export function ProductsTable({ products, categories }: ProductsTableProps) {
           <thead className="border-b border-line bg-surface/60 text-xs uppercase tracking-[0.15em] text-muted">
             <tr>
               <th className="w-10 px-4 py-3">
-                <input type="checkbox" aria-label="Select all products on this page" checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(products.map((product) => product.id)))} className="h-4 w-4 accent-ink" />
+                <input type="checkbox" aria-label="Select all products on this page" disabled={!canWrite} checked={allSelected} onChange={() => setSelected(allSelected ? new Set() : new Set(products.map((product) => product.id)))} className="h-4 w-4 accent-ink" />
               </th>
               <th className="px-4 py-3 font-medium">Product</th>
               <th className="px-4 py-3 font-medium">Category</th>
@@ -143,7 +145,7 @@ export function ProductsTable({ products, categories }: ProductsTableProps) {
             {products.map((product) => (
               <tr key={product.id} className={selected.has(product.id) ? "bg-accent/10" : "hover:bg-surface/40"}>
                 <td className="px-4 py-3">
-                  <input type="checkbox" aria-label={`Select ${product.name}`} checked={selected.has(product.id)} onChange={() => toggle(product.id)} className="h-4 w-4 accent-ink" />
+                  <input type="checkbox" aria-label={`Select ${product.name}`} disabled={!canWrite} checked={selected.has(product.id)} onChange={() => toggle(product.id)} className="h-4 w-4 accent-ink" />
                 </td>
                 <td className="px-4 py-3">
                   <Link href={`/admin/products/${product.id}`} className="flex items-center gap-3">

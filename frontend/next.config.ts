@@ -4,6 +4,37 @@ const backendUrl = new URL(process.env.BACKEND_URL ?? "http://localhost:8010");
 
 const isPreview = process.env.NEXT_PUBLIC_PREVIEW === "true";
 
+const isDev = process.env.NODE_ENV !== "production";
+
+/**
+ * Content-Security-Policy: the browser only loads scripts, styles, images and connections from places
+ * we name. Next writes small inline scripts into every page, so scripts allow 'unsafe-inline' (a
+ * per-request nonce would make every page dynamic and slow). Analytics hosts are added only when an
+ * analytics id is set. A payment gateway will need its own hosts added here when one is chosen.
+ */
+function contentSecurityPolicy(): string {
+  const analytics = [
+    ...(process.env.NEXT_PUBLIC_GA_ID ? ["https://www.googletagmanager.com", "https://*.google-analytics.com"] : []),
+    ...(process.env.NEXT_PUBLIC_META_PIXEL_ID ? ["https://connect.facebook.net", "https://www.facebook.com"] : []),
+  ];
+  const media = [backendUrl.origin];
+  const directives: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), ...analytics],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:", "blob:", ...media, ...analytics],
+    "font-src": ["'self'", "data:"],
+    "connect-src": ["'self'", ...(isDev ? ["ws:", "http://localhost:*"] : []), ...analytics],
+    "frame-ancestors": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "object-src": ["'none'"],
+  };
+  const policy = Object.entries(directives).map(([name, values]) => `${name} ${values.join(" ")}`);
+  if (!isDev && !isPreview) policy.push("upgrade-insecure-requests");
+  return policy.join("; ");
+}
+
 const nextConfig: NextConfig = {
   basePath: process.env.NEXT_PUBLIC_BASE_PATH || undefined,
   cacheComponents: true,
@@ -31,6 +62,7 @@ const nextConfig: NextConfig = {
   // and no access to camera, microphone or location. HSTS only where the site is served over HTTPS.
   async headers() {
     const security = [
+      { key: "Content-Security-Policy", value: contentSecurityPolicy() },
       { key: "X-Content-Type-Options", value: "nosniff" },
       { key: "X-Frame-Options", value: "DENY" },
       { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

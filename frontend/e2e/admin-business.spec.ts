@@ -42,6 +42,14 @@ test.describe("team and activity", () => {
     await expect(menu.getByRole("link", { name: "Orders" })).toBeVisible();
     await expect(menu.getByRole("link", { name: "Team" })).toHaveCount(0);
     await expect(menu.getByRole("link", { name: "Coupons" })).toHaveCount(0);
+    // They may look at products but the controls to change them are switched off.
+    await page.goto("/admin/products");
+    await expect(page.getByRole("link", { name: "+ Add product" })).toHaveCount(0);
+    await expect(page.getByRole("checkbox", { name: "Select all products on this page" })).toBeDisabled();
+    await page.getByRole("table").getByRole("link").first().click();
+    await expect(page.getByText("View only").first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save changes" })).toBeDisabled();
+
     await page.goto("/admin/team");
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   });

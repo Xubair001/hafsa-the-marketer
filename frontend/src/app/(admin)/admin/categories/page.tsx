@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewOnlyForStaff } from "@/components/admin/RoleGate";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -27,7 +28,7 @@ async function CategoriesContent() {
     <div className="space-y-8">
       <details className="rounded-xl border border-line bg-canvas p-5 shadow-[0_1px_2px_rgb(43_38_34/0.04)]">
         <summary className="cursor-pointer text-xs font-medium uppercase tracking-[0.18em]">+ Add a category</summary>
-        <div className="mt-5"><CategoryForm categories={categories} /></div>
+        <div className="mt-5"><ViewOnlyForStaff><CategoryForm categories={categories} /></ViewOnlyForStaff></div>
       </details>
 
       <ul className="divide-y divide-line border border-line">
@@ -45,7 +46,7 @@ async function CategoriesContent() {
                   <span className="text-xs uppercase tracking-[0.15em] text-accent-strong">Edit</span>
                 </span>
               </summary>
-              <div className="mt-5 border-t border-line pt-5"><CategoryForm categories={categories} category={category} /></div>
+              <div className="mt-5 border-t border-line pt-5"><ViewOnlyForStaff><CategoryForm categories={categories} category={category} /></ViewOnlyForStaff></div>
             </details>
           </li>
         ))}

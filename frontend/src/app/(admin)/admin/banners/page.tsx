@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ViewOnlyForStaff } from "@/components/admin/RoleGate";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/admin/PageHeader";
@@ -28,7 +29,7 @@ async function BannersContent() {
     <div className="space-y-8">
       <details className={CARD}>
         <summary className="cursor-pointer text-xs font-medium uppercase tracking-[0.18em]">+ Add a banner</summary>
-        <div className="mt-5"><BannerForm /></div>
+        <div className="mt-5"><ViewOnlyForStaff><BannerForm /></ViewOnlyForStaff></div>
       </details>
 
       {banners.length === 0 ? (
@@ -48,7 +49,7 @@ async function BannersContent() {
                     <span className="text-xs uppercase tracking-[0.15em] text-accent-strong">Edit</span>
                   </span>
                 </summary>
-                <div className="mt-5 border-t border-line pt-5"><BannerForm banner={banner} /></div>
+                <div className="mt-5 border-t border-line pt-5"><ViewOnlyForStaff><BannerForm banner={banner} /></ViewOnlyForStaff></div>
               </details>
             </li>
           ))}
