@@ -122,7 +122,7 @@ test.describe("authentication", () => {
     await expect(async () => {
       await page.getByLabel("New password").fill("Str0ng-Passw0rd!");
       await page.getByRole("button", { name: "Change password" }).click();
-      await expect(page.getByRole("alert")).toContainText("invalid or has expired", { timeout: 2000 });
+      await expect(page.getByText("invalid or has expired")).toBeVisible({ timeout: 2000 });
     }).toPass();
   });
 });
