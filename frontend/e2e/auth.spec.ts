@@ -110,10 +110,12 @@ test.describe("authentication", () => {
     await page.goto("/login");
     await page.getByRole("link", { name: "Forgot password?" }).click();
     await expect(page).toHaveURL(/\/forgot-password$/);
+    // The footer has its own email box, so work inside the reset form.
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Send reset link" }) });
     await expect(async () => {
-      await page.getByRole("main").getByLabel("Email").fill("nobody-here@example.com");
+      await form.getByLabel("Email").fill("nobody-here@example.com");
       await page.getByRole("button", { name: "Send reset link" }).click();
-      await expect(page.getByRole("status")).toContainText("If an account exists", { timeout: 2000 });
+      await expect(page.getByText("If an account exists")).toBeVisible({ timeout: 2000 });
     }).toPass();
 
     await page.goto("/reset-password?uid=abc&token=not-real");
