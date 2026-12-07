@@ -76,6 +76,7 @@ export type ProductDetail = ProductListItem & {
   description: string;
   fabric: string;
   care_instructions: string;
+  size_chart: string;
   seo_title: string;
   seo_description: string;
   images: ProductImage[];

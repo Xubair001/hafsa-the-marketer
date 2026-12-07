@@ -13,6 +13,14 @@ export async function register(input: RegisterInput): Promise<User> {
   return apiPost<User>("/auth/register/", input);
 }
 
+export async function requestPasswordReset(email: string): Promise<void> {
+  await apiPost<void>("/auth/password-reset/", { email });
+}
+
+export async function resetPassword(input: { uid: string; token: string; password: string }): Promise<void> {
+  await apiPost<void>("/auth/password-reset/confirm/", input);
+}
+
 export async function logout(): Promise<void> {
   await apiPost<void>("/auth/logout/");
 }

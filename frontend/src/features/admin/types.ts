@@ -124,6 +124,7 @@ export type AdminProductDetail = {
   description: string;
   fabric: string;
   care_instructions: string;
+  size_chart: string;
   status: "draft" | "active" | "archived";
   is_featured: boolean;
   seo_title: string;

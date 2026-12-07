@@ -41,8 +41,8 @@ export function AdminChrome({ email, role, counts, children }: AdminChromeProps)
   );
 
   return (
-    <div className="min-h-dvh bg-surface/40 lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="hidden border-r border-line bg-canvas p-4 lg:sticky lg:top-0 lg:block lg:h-dvh">{sidebar}</aside>
+    <div className="min-h-dvh bg-surface/40 lg:grid lg:grid-cols-[15rem_1fr] print:block print:bg-canvas">
+      <aside className="hidden border-r border-line bg-canvas p-4 lg:sticky lg:top-0 lg:block lg:h-dvh print:hidden!">{sidebar}</aside>
 
       {isOpen && (
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Admin menu">
@@ -57,7 +57,7 @@ export function AdminChrome({ email, role, counts, children }: AdminChromeProps)
       )}
 
       <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur sm:px-8">
+        <header className="sticky top-0 z-30 flex items-center print:hidden gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur sm:px-8">
           <span className="lg:hidden">
             <IconButton aria-label="Open menu" aria-expanded={isOpen} onClick={() => setIsOpen(true)}><MenuIcon /></IconButton>
           </span>

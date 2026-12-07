@@ -4,7 +4,7 @@ import { findRedirect } from "@/features/content/api/find-redirect";
 
 /** Every address the shop itself answers. Anything else might be an old address worth redirecting. */
 const KNOWN =
-  /^\/(?:$|products|collections|pages|cart|checkout|orders|account|login|register|search|wishlist|track-order|admin|api|_next)(?:\/|$)/;
+  /^\/(?:$|products|collections|pages|cart|checkout|orders|account|login|register|forgot-password|reset-password|search|wishlist|track-order|admin|api|_next)(?:\/|$)/;
 
 /**
  * Sends visitors from an old address to the new one the owner set up (Admin > Redirects).

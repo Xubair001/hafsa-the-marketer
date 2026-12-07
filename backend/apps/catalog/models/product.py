@@ -19,6 +19,10 @@ class Product(UuidModel, TimeStampedModel, SoftDeleteModel):
     description = models.TextField(blank=True)
     fabric = models.CharField(max_length=100, blank=True)
     care_instructions = models.TextField(blank=True)
+    size_chart = models.TextField(
+        blank=True,
+        help_text="One row per line, columns separated by commas. The first line is the header.",
+    )
     status = models.CharField(
         max_length=10, choices=ProductStatus.choices, default=ProductStatus.DRAFT, db_index=True
     )

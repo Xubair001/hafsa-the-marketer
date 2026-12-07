@@ -17,6 +17,8 @@ from .serializers import (
     AddressInputSerializer,
     AddressOutputSerializer,
     LoginInputSerializer,
+    PasswordResetConfirmSerializer,
+    PasswordResetRequestSerializer,
     ProfileUpdateInputSerializer,
     RegisterInputSerializer,
     UserOutputSerializer,
@@ -67,6 +69,31 @@ class LoginView(APIView):
         user = services.verify_credentials(**serializer.validated_data)
         sign_in(request, user)
         return Response(UserOutputSerializer(user).data)
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = "auth"
+
+    @extend_schema(request=PasswordResetRequestSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetRequestSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.request_password_reset(**serializer.validated_data)
+        # Same answer whether or not the address has an account, so it cannot be probed.
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    throttle_scope = "auth"
+
+    @extend_schema(request=PasswordResetConfirmSerializer, responses={204: None})
+    def post(self, request: Request) -> Response:
+        serializer = PasswordResetConfirmSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        services.reset_password(**serializer.validated_data)
+        return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 class LogoutView(APIView):

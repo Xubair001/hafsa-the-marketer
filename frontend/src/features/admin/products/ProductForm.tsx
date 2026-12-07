@@ -45,6 +45,7 @@ export function ProductForm({ categories, product }: ProductFormProps) {
       description: text("description"),
       fabric: text("fabric"),
       care_instructions: text("care_instructions"),
+      size_chart: text("size_chart"),
       status: isEditing ? text("status") : "draft",
       is_featured: form.get("is_featured") === "on",
       seo_title: text("seo_title"),
@@ -103,6 +104,14 @@ export function ProductForm({ categories, product }: ProductFormProps) {
         <TextField label="Web address ending (optional)" name="slug" defaultValue={product?.slug} error={error("slug")} hint="Lower-case letters, numbers and dashes. Created from the code if left empty." />
       </div>
       <TextAreaField label="Care guide" name="care_instructions" rows={3} defaultValue={product?.care_instructions} error={error("care_instructions")} />
+      <TextAreaField
+        label="Size chart (optional)"
+        name="size_chart"
+        rows={5}
+        defaultValue={product?.size_chart}
+        error={error("size_chart")}
+        hint="One row per line, columns separated by commas, header first. Example: Size,Bust (in),Length (in) then S,34,40 on the next line."
+      />
 
       <fieldset className="space-y-4 border border-line p-4">
         <legend className="px-2 text-xs font-medium uppercase tracking-[0.18em]">Search engines (optional)</legend>

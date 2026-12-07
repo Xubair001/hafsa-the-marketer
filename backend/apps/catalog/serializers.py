@@ -114,6 +114,7 @@ class ProductDetailSerializer(ProductListSerializer):
             "description",
             "fabric",
             "care_instructions",
+            "size_chart",
             "seo_title",
             "seo_description",
             "images",

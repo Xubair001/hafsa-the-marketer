@@ -1,8 +1,11 @@
 """Write use cases for the accounts domain. Views call these; they own the transactions."""
 
 from django.contrib.auth import authenticate
+from django.contrib.auth.tokens import default_token_generator
 from django.core.cache import cache
 from django.db import IntegrityError, transaction
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 
 from apps.core.exceptions import NotFoundError
 
@@ -10,11 +13,13 @@ from . import selectors
 from .exceptions import (
     EmailAlreadyRegisteredError,
     InvalidCredentialsError,
+    InvalidResetLinkError,
     TeamChangeNotAllowedError,
     TooManyLoginAttemptsError,
 )
 from .models import Address, User
 from .models.user import StaffRole
+from .tasks import send_password_reset_email
 
 
 def register_user(
@@ -62,6 +67,29 @@ def verify_credentials(*, email: str, password: str) -> User:
         raise InvalidCredentialsError("Email or password is incorrect.")
     cache.delete(key)
     return user
+
+
+def request_password_reset(*, email: str) -> None:
+    """Email a reset link if the address belongs to an active account; say nothing either way."""
+    user = selectors.get_user_by_email(email=email)
+    if user is None or not user.is_active:
+        return
+    uid = urlsafe_base64_encode(force_bytes(user.pk))
+    token = default_token_generator.make_token(user)
+    transaction.on_commit(lambda: send_password_reset_email.delay(user.pk, uid, token))
+
+
+def reset_password(*, uid: str, token: str, password: str) -> None:
+    """Set a new password from an emailed link. The token dies once the password changes."""
+    try:
+        user = User.objects.filter(pk=urlsafe_base64_decode(uid).decode(), is_active=True).first()
+    except (ValueError, TypeError, OverflowError, UnicodeDecodeError):
+        user = None
+    if user is None or not default_token_generator.check_token(user, token):
+        raise InvalidResetLinkError("This reset link is invalid or has expired.")
+    user.set_password(password)
+    user.save(update_fields=["password"])
+    cache.delete(_failures_key(user.email))  # a reset also lifts any sign-in lock
 
 
 def update_profile(

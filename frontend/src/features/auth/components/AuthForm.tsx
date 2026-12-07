@@ -123,6 +123,13 @@ export function AuthForm({ mode }: AuthFormProps) {
         hint={mode === "register" ? "At least 8 characters. Avoid common passwords." : undefined}
         error={fieldErrors.password?.[0]}
       />
+      {mode === "login" && (
+        <p className="-mt-2 text-right text-sm">
+          <Link href="/forgot-password" className="text-muted hover:text-accent-strong">
+            Forgot password?
+          </Link>
+        </p>
+      )}
       <Button type="submit" size="lg" fullWidth isLoading={isSubmitting}>
         {isSubmitting ? copy.submitting : copy.submit}
       </Button>

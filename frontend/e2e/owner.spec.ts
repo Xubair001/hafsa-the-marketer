@@ -149,6 +149,40 @@ test.describe("the owner runs the business", () => {
 
     await expect(page.getByText("99 Corrected Street")).toBeVisible();
   });
+
+  test("a packing slip lists what to pack and where it goes, without prices", async ({ page, request }) => {
+    const product = await findProduct(request, hasStockFor(1));
+    const number = await placeOrder(page, product.slug);
+    await page.context().clearCookies();
+    const orderId = orderIdFromNumber(number);
+    await signInAsAdmin(page, `/admin/orders/${orderId}`);
+
+    await page.getByRole("link", { name: "Packing slip" }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/admin/orders/${orderId}/packing-slip$`));
+    const slip = page.getByRole("article", { name: `Packing slip ${number}` });
+    await expect(slip.getByText("12 Garden Road")).toBeVisible();
+    await expect(slip.getByText("Total pieces:")).toBeVisible();
+    await expect(slip).not.toContainText("Rs.");
+  });
+
+  test("a size chart set by the owner appears on the product page", async ({ page }) => {
+    await signInAsAdmin(page);
+    const product = await seed(page, { code: uniqueProductCode(), name: "Chart Piece", priceRupees: 5000, stock: 2 });
+    const csrf = (await page.context().cookies()).find((cookie) => cookie.name === "csrftoken")?.value ?? "";
+    const saved = await page.request.patch(`/api/v1/admin/products/${product.id}/`, {
+      headers: { "X-CSRFToken": csrf },
+      data: { size_chart: "Size,Bust (in)\nM,36\nL,38" },
+    });
+    expect(saved.ok()).toBeTruthy();
+
+    await expect(async () => {
+      await page.goto(`/products/${product.slug}`);
+      await page.getByText("Size chart").click();
+      await expect(page.getByRole("columnheader", { name: "Bust (in)" })).toBeVisible({ timeout: 1000 });
+    }).toPass({ timeout: 15_000 });
+    await expect(page.getByRole("rowheader", { name: "L" })).toBeVisible();
+  });
 });
 
 test.describe("admins and customers are separate", () => {

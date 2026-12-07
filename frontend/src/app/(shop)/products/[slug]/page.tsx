@@ -76,6 +76,11 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
                 <p>{product.care_instructions}</p>
               </DetailSection>
             )}
+            {product.size_chart && (
+              <DetailSection title="Size chart">
+                <SizeChart chart={product.size_chart} />
+              </DetailSection>
+            )}
             <DetailSection title="Shipping and exchange">
               <p>
                 Free shipping across Pakistan. Exchanges are accepted within {POLICY.exchangeWindowHours} hours of
@@ -92,6 +97,32 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
         <RelatedProducts categorySlug={product.category.slug} excludeCode={product.code} />
       </Suspense>
     </>
+  );
+}
+
+function SizeChart({ chart }: { chart: string }) {
+  const [header, ...rows] = chart.split("\n").map((line) => line.split(",").map((cell) => cell.trim()));
+  return (
+    <div className="overflow-x-auto">
+      <table className="w-full text-left text-sm">
+        <thead>
+          <tr className="border-b border-line">
+            {header.map((cell, index) => (
+              <th key={index} scope="col" className="py-2 pr-4 font-medium">{cell}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={index} className="border-b border-line/60">
+              {row.map((cell, cellIndex) => (cellIndex === 0
+                ? <th key={cellIndex} scope="row" className="py-2 pr-4 font-medium">{cell}</th>
+                : <td key={cellIndex} className="py-2 pr-4 text-muted">{cell}</td>))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

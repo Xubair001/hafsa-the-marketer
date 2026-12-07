@@ -63,7 +63,10 @@ async function OrderContent({ params }: Pick<PageProps<"/admin/orders/[id]">, "p
               <div className="flex justify-between text-muted"><dt>Shipping</dt><dd>{order.shipping_minor ? formatPrice(order.shipping_minor, order.currency) : "Free"}</dd></div>
               <div className="flex justify-between pt-2 text-lg"><dt>Total</dt><dd>{formatPrice(order.total_minor, order.currency)}</dd></div>
             </dl>
-            <p className="mt-4 text-right">
+            <p className="mt-4 flex justify-end gap-6">
+              <Link href={`/admin/orders/${order.id}/packing-slip`} className="border-b border-accent pb-0.5 text-xs uppercase tracking-[0.18em] hover:text-accent-strong">
+                Packing slip
+              </Link>
               <Link href={`/orders/${order.public_id}/invoice`} className="border-b border-accent pb-0.5 text-xs uppercase tracking-[0.18em] hover:text-accent-strong">
                 Open invoice
               </Link>

@@ -18,6 +18,7 @@ export type ProductPayload = {
   description: string;
   fabric: string;
   care_instructions: string;
+  size_chart: string;
   status: string;
   is_featured: boolean;
   seo_title: string;

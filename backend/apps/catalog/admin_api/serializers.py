@@ -175,6 +175,7 @@ class AdminProductDetailSerializer(serializers.ModelSerializer):
             "description",
             "fabric",
             "care_instructions",
+            "size_chart",
             "status",
             "is_featured",
             "seo_title",
@@ -195,10 +196,22 @@ class ProductInputSerializer(serializers.Serializer):
     description = serializers.CharField(required=False, allow_blank=True)
     fabric = serializers.CharField(max_length=100, required=False, allow_blank=True)
     care_instructions = serializers.CharField(required=False, allow_blank=True)
+    size_chart = serializers.CharField(required=False, allow_blank=True, max_length=2000)
     status = serializers.ChoiceField(choices=ProductStatus.choices, required=False)
     is_featured = serializers.BooleanField(required=False)
     seo_title = serializers.CharField(max_length=70, required=False, allow_blank=True)
     seo_description = serializers.CharField(max_length=160, required=False, allow_blank=True)
+
+    def validate_size_chart(self, value: str) -> str:
+        rows = [line.strip() for line in value.replace("\r\n", "\n").split("\n") if line.strip()]
+        if rows:
+            widths = {len(row.split(",")) for row in rows}
+            if len(rows) < 2 or len(widths) != 1 or widths == {1}:
+                raise serializers.ValidationError(
+                    "Use a header line and at least one size line, each with the same number "
+                    "of comma-separated columns."
+                )
+        return "\n".join(rows)
 
 
 class ProductUpdateSerializer(ProductInputSerializer):

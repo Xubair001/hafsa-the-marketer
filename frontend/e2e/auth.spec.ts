@@ -105,4 +105,22 @@ test.describe("authentication", () => {
     await expect(page.locator("form").getByRole("alert")).toContainText("Too many failed attempts");
     await expect(page).toHaveURL(/\/login/);
   });
+
+  test("forgot password gives the same answer for any address and bad links are refused", async ({ page }) => {
+    await page.goto("/login");
+    await page.getByRole("link", { name: "Forgot password?" }).click();
+    await expect(page).toHaveURL(/\/forgot-password$/);
+    await expect(async () => {
+      await page.getByLabel("Email").fill("nobody-here@example.com");
+      await page.getByRole("button", { name: "Send reset link" }).click();
+      await expect(page.getByRole("status")).toContainText("If an account exists", { timeout: 2000 });
+    }).toPass();
+
+    await page.goto("/reset-password?uid=abc&token=not-real");
+    await expect(async () => {
+      await page.getByLabel("New password").fill("Str0ng-Passw0rd!");
+      await page.getByRole("button", { name: "Change password" }).click();
+      await expect(page.getByRole("alert")).toContainText("invalid or has expired", { timeout: 2000 });
+    }).toPass();
+  });
 });
