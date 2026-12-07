@@ -111,7 +111,7 @@ test.describe("authentication", () => {
     await page.getByRole("link", { name: "Forgot password?" }).click();
     await expect(page).toHaveURL(/\/forgot-password$/);
     await expect(async () => {
-      await page.getByLabel("Email").fill("nobody-here@example.com");
+      await page.getByRole("main").getByLabel("Email").fill("nobody-here@example.com");
       await page.getByRole("button", { name: "Send reset link" }).click();
       await expect(page.getByRole("status")).toContainText("If an account exists", { timeout: 2000 });
     }).toPass();
