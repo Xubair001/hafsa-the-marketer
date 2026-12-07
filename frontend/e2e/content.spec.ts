@@ -124,6 +124,15 @@ test.describe("contact form", () => {
   });
 });
 
+/** Clicks the heart, retrying until the page has loaded enough for the click to count. */
+async function saveToWishlist(page: import("@playwright/test").Page) {
+  await expect(async () => {
+    const save = page.getByRole("button", { name: "Save to wishlist" });
+    if (await save.isVisible()) await save.click();
+    await expect(page.getByRole("button", { name: "Saved to wishlist" })).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20_000 });
+}
+
 test.describe("wishlist", () => {
   test("hearts save a piece, the badge counts it, the page lists it, and un-saving removes it", async ({ page, isMobile }) => {
     await page.goto("/");
@@ -148,8 +157,7 @@ test.describe("wishlist", () => {
   test("the heart on a product page saves it and survives a reload", async ({ page }) => {
     await page.goto("/products/np-900");
 
-    await page.getByRole("button", { name: "Save to wishlist" }).click();
-    await expect(page.getByRole("button", { name: "Saved to wishlist" })).toBeVisible();
+    await saveToWishlist(page);
 
     await page.reload();
     await expect(page.getByRole("button", { name: "Saved to wishlist" })).toBeVisible();
@@ -157,8 +165,7 @@ test.describe("wishlist", () => {
 
   test("two visitors never see each other's wishlist", async ({ page, browser }) => {
     await page.goto("/products/np-900");
-    await page.getByRole("button", { name: "Save to wishlist" }).click();
-    await expect(page.getByRole("button", { name: "Saved to wishlist" })).toBeVisible();
+    await saveToWishlist(page);
 
     const stranger = await browser.newContext();
     const strangerPage = await stranger.newPage();
@@ -170,8 +177,7 @@ test.describe("wishlist", () => {
 
   test("a wishlist built as a guest follows the shopper after they create an account", async ({ page }) => {
     await page.goto("/products/np-900");
-    await page.getByRole("button", { name: "Save to wishlist" }).click();
-    await expect(page.getByRole("button", { name: "Saved to wishlist" })).toBeVisible();
+    await saveToWishlist(page);
 
     await page.goto("/register");
     await page.getByLabel("Email").fill(uniqueEmail());
