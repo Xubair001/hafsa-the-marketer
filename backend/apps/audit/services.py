@@ -24,6 +24,7 @@ ACTIONS = {
     ("PATCH", "banner-detail"): "Edited a home banner",
     ("DELETE", "banner-detail"): "Removed a home banner",
     ("PUT", "site-page-detail"): "Rewrote an information page",
+    ("PATCH", "review-detail"): "Hid or showed a customer review",
     ("DELETE", "site-page-detail"): "Restored an information page to its original wording",
 }
 

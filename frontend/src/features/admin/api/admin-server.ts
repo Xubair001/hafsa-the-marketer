@@ -17,6 +17,7 @@ import type {
   AdminStockDemand,
   AdminShippingRule,
   AdminMessage,
+  AdminReview,
   AdminOrderDetail,
   AdminOrderListItem,
   AdminProductDetail,
@@ -60,6 +61,9 @@ export const getAdminCategories = () => getOrNotFound<AdminCategory[]>("/admin/c
 
 export const getAdminMessages = (query: Query) =>
   getOrNotFound<Paginated<AdminMessage>>(withQuery("/admin/messages/", query));
+
+export const getAdminReviews = (query: Query) =>
+  getOrNotFound<Paginated<AdminReview>>(withQuery("/admin/reviews/", query));
 
 export const getAdminCoupons = (query: Query) =>
   getOrNotFound<Paginated<AdminCoupon>>(withQuery("/admin/coupons/", query));

@@ -4,7 +4,7 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 
 /** Only tags the storefront actually assigns may be refreshed. */
-const ALLOWED_TAG = /^(products|categories|banners|redirects|product:[a-z0-9-]{1,200}|page:[a-z0-9-]{1,100})$/;
+const ALLOWED_TAG = /^(products|categories|banners|redirects|product:[a-z0-9-]{1,200}|reviews:[a-z0-9-]{1,200}|page:[a-z0-9-]{1,100})$/;
 const MAX_TAGS = 20;
 
 function isAuthorized(request: Request): boolean {

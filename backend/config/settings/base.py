@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "apps.exchanges",
     "apps.notifications",
     "apps.audit",
+    "apps.reviews",
 ]
 
 MIDDLEWARE = [
@@ -139,6 +140,8 @@ REST_FRAMEWORK = {
         "lookup": "10/min",
         # Suggestions while typing in the search box: one request per pause in typing.
         "suggest": "90/min",
+        # Posting a review: a real customer writes a handful at most.
+        "review": "10/min",
     },
     # How many reverse proxies sit in front of Django (for example Cloudflare + a load balancer).
     # Needed so rate limits see each customer's real address instead of the proxy's.

@@ -19,6 +19,7 @@ admin_api_patterns = [
     path("", include("apps.notifications.admin_api.urls")),
     path("", include("apps.accounts.admin_api.urls")),
     path("", include("apps.audit.admin_api.urls")),
+    path("", include("apps.reviews.admin_api.urls")),
 ]
 
 api_v1_patterns = [
@@ -31,6 +32,7 @@ api_v1_patterns = [
     path("wishlist/", include("apps.wishlist.urls")),
     path("", include("apps.exchanges.urls")),
     path("", include("apps.notifications.urls")),
+    path("", include("apps.reviews.urls")),
     path("", include("apps.catalog.urls")),
 ]
 

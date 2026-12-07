@@ -13,6 +13,10 @@ import { ProductGallery } from "@/features/catalog/components/ProductGallery";
 import { RelatedProducts } from "@/features/catalog/components/RelatedProducts";
 import { PurchasePanel } from "@/features/catalog/components/PurchasePanel";
 import type { ProductDetail } from "@/features/catalog/types";
+import { getReviews } from "@/features/reviews/api/get-reviews";
+import { ReviewsSection } from "@/features/reviews/components/ReviewsSection";
+import { Stars } from "@/features/reviews/components/Stars";
+import type { RatingSummary } from "@/features/reviews/types";
 
 export async function generateMetadata({ params }: PageProps<"/products/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -46,9 +50,11 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
     notFound();
   }
 
+  const { summary } = await getReviews(slug);
+
   return (
     <>
-      <ProductJsonLd product={product} />
+      <ProductJsonLd product={product} rating={summary} />
       <nav aria-label="Breadcrumb" className="mb-8 text-xs uppercase tracking-[0.18em] text-muted">
         <Link href="/" className="hover:text-ink">Home</Link>
         <span aria-hidden> / </span>
@@ -62,7 +68,13 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
 
         <div className="lg:sticky lg:top-40 lg:self-start">
           <p className="mb-2 text-xs uppercase tracking-[0.25em] text-accent-strong">{product.code}</p>
-          <h1 className="mb-6 text-4xl sm:text-5xl">{product.name}</h1>
+          <h1 className={`${summary.count > 0 ? "mb-3" : "mb-6"} text-4xl sm:text-5xl`}>{product.name}</h1>
+          {summary.count > 0 && summary.average !== null && (
+            <p className="mb-6 flex items-center gap-2 text-sm">
+              <Stars rating={summary.average} />
+              <a href="#reviews" className="text-muted hover:text-ink">{summary.average.toFixed(1)} ({summary.count})</a>
+            </p>
+          )}
           <TrackView id={product.code} name={product.name} priceMinor={product.variants[0]?.price_minor ?? 0} />
           <PurchasePanel variants={product.variants} productId={product.public_id} productName={product.name} />
 
@@ -92,6 +104,10 @@ async function ProductContent({ params }: Pick<PageProps<"/products/[slug]">, "p
           </div>
         </div>
       </div>
+
+      <Suspense fallback={null}>
+        <ReviewsSection slug={slug} />
+      </Suspense>
 
       <Suspense fallback={null}>
         <RelatedProducts categorySlug={product.category.slug} excludeCode={product.code} />
@@ -139,7 +155,7 @@ function DetailSection({ title, children }: { title: string; children: React.Rea
 }
 
 /** Structured data so search engines can show price and availability. */
-function ProductJsonLd({ product }: { product: ProductDetail }) {
+function ProductJsonLd({ product, rating }: { product: ProductDetail; rating: RatingSummary }) {
   const prices = product.variants.map((variant) => variant.price_minor / 100);
   const inStock = product.variants.some((variant) => variant.stock_status !== "out_of_stock");
   const data = {
@@ -149,6 +165,9 @@ function ProductJsonLd({ product }: { product: ProductDetail }) {
     sku: product.code,
     description: product.description,
     image: product.images.map((image) => image.image),
+    ...(rating.count > 0 && rating.average !== null
+      ? { aggregateRating: { "@type": "AggregateRating", ratingValue: rating.average, reviewCount: rating.count } }
+      : {}),
     offers: {
       "@type": "AggregateOffer",
       priceCurrency: product.variants[0]?.currency ?? "PKR",

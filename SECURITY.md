@@ -11,6 +11,7 @@ What protects the shop today, what to do before launch, and how to back up and r
 | Bots | Hidden "trap" field on sign-up and the contact form; rate limits on contact (5/min), order lookups (10/min), suggestions (90/min), checkout (30/min). |
 | Sessions and CSRF | Cookie sessions, CSRF token on every change, `Secure` cookies in production, the API only trusts the shop's own address. |
 | Admin area | Staff only, with three roles. Staff can handle orders and stock; managers change the catalogue, prices, coupons and pages; only owners manage the team and read the activity record. Every change made in the admin area is recorded (who, what, when). |
+| Reviews | Only customers whose order containing the piece was delivered can review it (one review each), shown by first name and last initial only. Hidden trap field, rate limit (10/min), and staff can hide any review. |
 | Uploads | Photos are decoded and re-encoded (never trusted by name), metadata stripped, size and format limited. Banner links cannot be scripts. |
 | Data | Money in whole minor units, stock changed inside database transactions, soft deletion so past orders keep their details. Order confirmation pages need the unguessable order id and never show contact details to strangers. |
 | Browser headers | Content-Security-Policy (only the shop's own scripts, styles and photos load; analytics hosts are allowed only when their ids are set), `nosniff`, no framing, strict referrer policy, camera/microphone/location off, HSTS in production. |

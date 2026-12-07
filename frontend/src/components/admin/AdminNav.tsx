@@ -11,6 +11,7 @@ import {
   HistoryIcon,
   LinkIcon,
   ImageIcon,
+  StarIcon,
   ShieldIcon,
   UploadIcon,
   FolderIcon,
@@ -68,6 +69,7 @@ const GROUPS: { title: string; items: NavItem[] }[] = [
       { href: "/admin/coupons", label: "Coupons", icon: TicketIcon, minRole: "manager" },
       { href: "/admin/shipping", label: "Shipping", icon: TruckIcon, minRole: "manager" },
       { href: "/admin/messages", label: "Messages", icon: MailIcon, badge: "messages" },
+      { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
     ],
   },
   {
